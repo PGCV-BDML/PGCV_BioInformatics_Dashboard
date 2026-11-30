@@ -1,0 +1,55 @@
+/*
+ * The infrastructure slide in the server room: the opening's rack, labelled.
+ * Canvas pixels, kept in the canvas's 1280 x 720 middle in Present mode. The
+ * drawing is decoration (aria-hidden) and only on the canvas.
+ */
+
+.art {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .art {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  .rack {
+    position: absolute;
+    left: calc(96px + var(--bleed-x, 0px));
+    top: calc(100px + var(--bleed-y, 0px));
+    transform: scale(1.2);
+    transform-origin: 0 0;
+  }
+
+  /* A bracket from the rack's units to what they are. */
+  .bracket {
+    position: absolute;
+    left: calc(404px + var(--bleed-x, 0px));
+    width: 12px;
+    border: 2px solid rgb(159 240 216 / 0.65);
+    border-left: 0;
+    border-radius: 0 6px 6px 0;
+  }
+
+  .note {
+    position: absolute;
+    left: calc(428px + var(--bleed-x, 0px));
+    width: 190px;
+  }
+
+  .key {
+    font-size: 14px;
+    font-weight: 700;
+    color: #9ff0d8;
+  }
+
+  .what {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #fff;
+  }
+}

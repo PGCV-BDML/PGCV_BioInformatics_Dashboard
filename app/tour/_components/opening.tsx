@@ -76,10 +76,13 @@ function Light({ style, orange = false }: { style: CSSProperties; orange?: boole
   return <i className={`${o.led} ${orange ? o.orange : ""}`} style={style} />;
 }
 
-/** The HPC cluster: a network switch, its four compute nodes and its storage server. */
-function Rack({ storage }: { storage: string | null }) {
+/**
+ * The HPC cluster: a network switch, its four compute nodes and its storage
+ * server. In the room it stands left of the monitor; `free` lets a slide place it.
+ */
+export function ServerRack({ storage, free = false }: { storage: string | null; free?: boolean }) {
   return (
-    <div className={o.rack}>
+    <div className={`${o.rack} ${free ? o.free : ""}`}>
       <div className={o.cap}>
         <span>hpc</span>
         <Light style={CAP_LIGHT} />
@@ -111,6 +114,52 @@ function Rack({ storage }: { storage: string | null }) {
         </span>
       </div>
       <div className={o.plinth} />
+    </div>
+  );
+}
+
+/** The room round the monitor: the rack, the desk, the monitor showing `children`, and its keyboard. */
+function Room({ storage, children }: { storage: string | null; children: ReactNode }) {
+  return (
+    <div className={o.cam} aria-hidden="true">
+      <span className={o.room} />
+      <span className={o.grid} />
+      <span className={o.glow} />
+      <ServerRack storage={storage} />
+      <span className={o.desk} />
+      <div className={o.monitor}>
+        <div className={o.bezel}>
+          <div className={o.screen}>
+            {children}
+            <span className={o.glass} />
+          </div>
+          <span className={o.power} />
+        </div>
+        <span className={o.neck} />
+        <span className={o.base} />
+      </div>
+      <div className={o.keyboard}>
+        {Array.from({ length: KEY_COUNT }, (_, i) => (
+          <i key={i} className={`${o.key} ${i === SPACE_KEY ? o.space : ""}`} data-key />
+        ))}
+      </div>
+      <span className={o.dim} />
+    </div>
+  );
+}
+
+/** The terminal's prompt on the monitor: the folder, then what is typed into `typedRef`. */
+function Prompt({ path, typedRef, children }: { path: string; typedRef: RefObject<HTMLSpanElement | null>; children?: ReactNode }) {
+  return (
+    <div className={o.prompt}>
+      <p className={o.ps1}>
+        visitor@pgcv-bdml <span>{path}</span>
+      </p>
+      <p className={o.cmd}>
+        <span className={o.chev}>❯</span> <span ref={typedRef} className={o.typed} />
+        <span className={o.caret} />
+      </p>
+      {children}
     </div>
   );
 }
@@ -262,57 +311,104 @@ export function Opening({
     <>
       {/* data-phase is the opening's alone: the script below sets it before React starts. */}
       <div ref={rootRef} className={o.root} suppressHydrationWarning>
-        <div className={o.cam} aria-hidden="true">
-          <span className={o.room} />
-          <span className={o.grid} />
-          <span className={o.glow} />
-          <Rack storage={storage} />
-          <span className={o.desk} />
-          <div className={o.monitor}>
-            <div className={o.bezel}>
-              <div className={o.screen}>
-                <div className={o.boot}>
-                  <p className={`${o.line} ${o.head}`} data-line>
-                    PGC Visayas · Bioinformatics &amp; Data Management Lab
-                  </p>
-                  {lines.map((line) => (
-                    <p key={line} className={o.line} data-line>
-                      <span className={o.ok}>[  OK  ]</span> {line}
-                    </p>
-                  ))}
-                </div>
-                <div className={o.prompt}>
-                  <p className={o.ps1}>
-                    visitor@pgcv-bdml <span>~</span>
-                  </p>
-                  <p className={o.cmd}>
-                    <span className={o.chev}>❯</span> <span ref={typedRef} className={o.typed} />
-                    <span className={o.caret} />
-                  </p>
-                  <p className={o.out}>
-                    loading the lab tour…
-                    <span className={o.bar}>
-                      <i />
-                    </span>
-                  </p>
-                </div>
-                <span className={o.glass} />
-              </div>
-              <span className={o.power} />
-            </div>
-            <span className={o.neck} />
-            <span className={o.base} />
-          </div>
-          <div className={o.keyboard}>
-            {Array.from({ length: KEY_COUNT }, (_, i) => (
-              <i key={i} className={`${o.key} ${i === SPACE_KEY ? o.space : ""}`} data-key />
+        <Room storage={storage}>
+          <div className={o.boot}>
+            <p className={`${o.line} ${o.head}`} data-line>
+              PGC Visayas · Bioinformatics &amp; Data Management Lab
+            </p>
+            {lines.map((line) => (
+              <p key={line} className={o.line} data-line>
+                <span className={o.ok}>[  OK  ]</span> {line}
+              </p>
             ))}
           </div>
-          <span className={o.dim} />
-        </div>
+          <Prompt path="~" typedRef={typedRef}>
+            <p className={o.out}>
+              loading the lab tour…
+              <span className={o.bar}>
+                <i />
+              </span>
+            </p>
+          </Prompt>
+        </Room>
         <div className={o.shot}>{children}</div>
       </div>
       <InlineScript html={OPENING_SCRIPT} />
     </>
+  );
+}
+
+/** Milliseconds from the start of the closing until it rests on its thank-you. */
+export const CLOSING_MS = 6000;
+
+/** Runs the closing each time `on` is set with a new `run`; `on` false puts the contact slide back. */
+function useClosing(rootRef: RefObject<HTMLDivElement | null>, typedRef: RefObject<HTMLSpanElement | null>, run: number, on: boolean) {
+  useEffect(() => {
+    const root = rootRef.current;
+    const typed = typedRef.current;
+    if (!root || !typed) return;
+    const canPlay = Boolean(window.matchMedia?.(MOTION).matches && window.matchMedia(CANVAS).matches);
+    if (!on || run === 0 || !canPlay) {
+      if (root.dataset.phase) root.dataset.phase = "done";
+      return;
+    }
+    const timers = new Set<number>();
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const t = window.setTimeout(() => {
+          timers.delete(t);
+          resolve();
+        }, ms);
+        timers.add(t);
+      });
+    const phase = (p: string) => {
+      root.dataset.phase = p;
+    };
+    void (async () => {
+      typed.textContent = "";
+      // The camera starts inside the screen, where the contact slide is, then pulls back.
+      phase("held");
+      await wait(60);
+      phase("unzoom");
+      await wait(1500);
+      phase("logout");
+      await wait(450);
+      for (const letter of "logout") {
+        typed.textContent += letter;
+        await wait(OPENING_MS.keyMin + Math.random() * (OPENING_MS.keyMax - OPENING_MS.keyMin));
+      }
+      await wait(350);
+      phase("bye");
+    })();
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      phase("done");
+    };
+  }, [rootRef, typedRef, run, on]);
+}
+
+/**
+ * The tour's last move, the opening in reverse: from the contact slide the
+ * camera pulls back out of the monitor into the server room, `logout` is typed
+ * and the screen thanks the visitors. Played by Present mode (one more press on
+ * the last slide, or auto-advance before it starts over); `on` false ends it.
+ */
+export function Closing({ run, on, children }: { run: number; on: boolean; children: ReactNode }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const typedRef = useRef<HTMLSpanElement>(null);
+  useClosing(rootRef, typedRef, run, on);
+  return (
+    <div ref={rootRef} className={o.root}>
+      <Room storage={null}>
+        <Prompt path="~/lab-tour/who-we-are" typedRef={typedRef}>
+          <div className={o.bye}>
+            <p className={o.byeBig}>Thank you for visiting!</p>
+            <p className={o.byeSite}>pgcvisayas.upv.edu.ph · @PGCVisayas</p>
+            <p className={o.byeClosed}>Connection to pgcv-bdml closed.</p>
+          </div>
+        </Prompt>
+      </Room>
+      <div className={o.shot}>{children}</div>
+    </div>
   );
 }

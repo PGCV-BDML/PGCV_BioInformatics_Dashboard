@@ -1,13 +1,13 @@
-/* eslint-disable @next/next/no-img-element -- the logo is a fixed-size static asset inside a zoomed canvas. */
 import type { CSSProperties, ReactNode } from "react";
+import { PromptEyebrow, StatusLine, WindowBar } from "./screen-chrome";
 import styles from "./slide.module.css";
 import motion from "./tour-motion.module.css";
 
-/** The words in every slide's footer, as in the decks' DECK.footerTitle. */
-export const FOOTER_TITLE = "Lab tour · PGC Visayas";
-
-/** Where a slide sits in the tour, for its footer. */
-export type SlideMeta = { number: number; total: number };
+/**
+ * Where a slide sits in the tour: its number, its part (0 is the opening; see
+ * tour-parts.ts) and the command it "runs", shown in place of its eyebrow.
+ */
+export type SlideMeta = { number: number; total: number; part?: number; command?: string };
 
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
@@ -45,13 +45,22 @@ export function LightSlide({
   return (
     <div className={`${styles.light} ${source ? styles.hasSource : ""}`} data-slide-frame="light">
       <span className={styles.topline} aria-hidden="true" />
+      <WindowBar meta={meta} tone="light" />
       <span className={styles.dots} aria-hidden="true" />
       <div className={styles.wrap} data-slide-wrap>
         <p className={styles.eyebrow}>
-          <span className={`${styles.ebar} ${motion.growX}`} aria-hidden="true" />
-          <span className={motion.fadeIn} style={delay(150)}>
-            {eyebrow}
-          </span>
+          {meta.command ? (
+            <span className={motion.fadeIn} style={delay(150)}>
+              <PromptEyebrow command={meta.command} />
+            </span>
+          ) : (
+            <>
+              <span className={`${styles.ebar} ${motion.growX}`} aria-hidden="true" />
+              <span className={motion.fadeIn} style={delay(150)}>
+                {eyebrow}
+              </span>
+            </>
+          )}
         </p>
         <h2 className={`${styles.title} ${motion.enter}`} style={delay(80)} data-slide-title>
           {title}
@@ -85,42 +94,51 @@ export function LightSlide({
   );
 }
 
+/** The slide's source above the status line, which takes the footer's place on the canvas. */
 function SlideFoot({ meta, source }: { meta: SlideMeta; source?: ReactNode }) {
   return (
-    <div className={styles.foot}>
-      {source && <p className={styles.source}>{source}</p>}
-      <div className={styles.footRow} aria-hidden="true">
-        <img src="/assets/pgcv_logo.png" alt="" width={71} height={30} className={styles.logo} />
-        <span className={styles.footMeta}>
-          <span className={styles.footTitle}>{FOOTER_TITLE}</span>
-          <span className={styles.slideNum}>
-            {meta.number} / {meta.total}
-          </span>
-        </span>
-      </div>
-    </div>
+    <>
+      {source && (
+        <div className={styles.foot}>
+          <p className={styles.source}>{source}</p>
+        </div>
+      )}
+      <StatusLine meta={meta} tone="light" />
+    </>
   );
 }
 
 /**
- * A dark slide (welcome, contact): the decks' gradient, with the content kept
- * inside the same margins as a light slide. `art` sits behind the content,
- * across the whole slide. No footer, as on the decks' title and thank-you slides.
+ * A dark slide (welcome, infrastructure, contact): the decks' gradient or the
+ * server room, with the content kept inside the same margins as a light slide.
+ * `art` sits behind the content, across the whole slide. With `meta`, the
+ * window bar and the status line frame it; the bar shows the slide's command
+ * too, unless the slide's words do (`commandInBar` false).
  */
 export function DarkSlide({
   art,
   background,
   innerClassName = "",
+  meta,
+  commandInBar = true,
   children,
 }: {
   art?: ReactNode;
   background: string;
   innerClassName?: string;
+  meta?: SlideMeta;
+  commandInBar?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className={styles.dark} style={{ background }} data-slide-frame="dark">
       {art}
+      {meta && (
+        <>
+          <WindowBar meta={meta} tone="dark" command={commandInBar ? meta.command : undefined} />
+          <StatusLine meta={meta} tone="dark" />
+        </>
+      )}
       <div className={`${styles.darkInner} ${innerClassName}`} data-slide-inner>
         {children}
       </div>

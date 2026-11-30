@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { chrome } from "../screen-chrome";
 import { Opening } from "../opening";
 import { DarkSlide } from "../slide-frame";
 import { TourCopy } from "../tour-copy";
@@ -131,7 +132,12 @@ export function bootFacts(facts: Fact[]): { lines: string[]; storage: string | n
  * cores at work and its storage. It opens inside the server room (opening.tsx);
  * a new `opening` number replays that.
  */
-export function WelcomeSlide({ content, audience, opening = 0 }: Omit<SlideProps, "meta"> & { opening?: number }) {
+export function WelcomeSlide({
+  content,
+  audience,
+  meta,
+  opening = 0,
+}: Omit<SlideProps, "meta"> & { meta?: SlideProps["meta"]; opening?: number }) {
   const { hero } = content;
   const [screenRef, onScreen] = useOnScreen<HTMLSpanElement>();
   const paused = onScreen === false ? (art.paused ?? "") : "";
@@ -140,6 +146,7 @@ export function WelcomeSlide({ content, audience, opening = 0 }: Omit<SlideProps
     <Opening facts={boot.lines} storage={boot.storage} run={opening}>
       <DarkSlide
         background={DARK_SLIDE_BACKGROUND}
+        meta={meta}
         innerClassName={`${art.slide} canvas:flex canvas:flex-col canvas:items-start canvas:justify-center`}
         art={
           <DarkSlideArt screenRef={screenRef}>
@@ -163,7 +170,7 @@ export function WelcomeSlide({ content, audience, opening = 0 }: Omit<SlideProps
         </h1>
         {hero.byline && (
           <p
-            className={`mt-3 flex items-center gap-3 text-lg font-bold before:h-[3px] before:w-7 before:shrink-0 before:rounded-full before:bg-[linear-gradient(90deg,#ff8601,#c51b4a,#8a2990,#0176c3)] before:content-[''] canvas:mt-3.5 canvas:text-[22px] canvas:leading-snug ${styles.enter}`}
+            className={`mt-3 flex items-center gap-3 text-base before:h-[3px] before:w-7 before:shrink-0 before:rounded-full before:bg-[linear-gradient(90deg,#ff8601,#c51b4a,#8a2990,#0176c3)] before:content-[''] canvas:mt-3.5 canvas:text-[20px] canvas:leading-snug ${chrome.label} ${styles.enter}`}
             style={delay(330)}
           >
             {hero.byline}
@@ -188,12 +195,12 @@ export function WelcomeSlide({ content, audience, opening = 0 }: Omit<SlideProps
                   className={`grid content-start rounded-2xl border border-white/15 bg-white/[0.08] px-5 py-4 backdrop-blur-sm canvas:grid-cols-[auto_auto] canvas:items-center canvas:gap-x-[18px] canvas:py-3 ${styles.enter}`}
                   style={stagger(i, 550)}
                 >
-                  <dt className="row-start-2 mt-1 text-balance text-sm font-medium text-white/75 canvas:mt-0.5 canvas:max-w-[130px] canvas:text-[14px] canvas:leading-snug">
+                  <dt className={`row-start-2 mt-1 text-balance text-xs text-white/75 canvas:mt-1 canvas:max-w-[170px] canvas:text-[14px] canvas:leading-snug ${chrome.label}`}>
                     {fact.label}
                   </dt>
                   {/* No count-up here: the opening slide must not wait for JavaScript to show its numbers. */}
                   <dd className="contents">
-                    <span className="row-start-1 text-3xl font-black tracking-tight canvas:text-[36px] canvas:leading-tight">{fact.value}</span>
+                    <span className={`row-start-1 text-3xl font-extrabold tracking-tight canvas:text-[36px] canvas:leading-tight ${chrome.mono}`}>{fact.value}</span>
                     {picture && (
                       <span className="hidden canvas:col-start-2 canvas:row-span-2 canvas:row-start-1 canvas:block" aria-hidden="true">
                         {picture === "cores" && Number.isFinite(cores) ? <Cores count={cores} /> : picture === "storage" ? <StorageGauge /> : null}

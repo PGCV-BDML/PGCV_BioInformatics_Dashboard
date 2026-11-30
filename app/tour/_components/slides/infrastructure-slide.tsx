@@ -1,91 +1,102 @@
-/* eslint-disable @next/next/no-img-element -- tour images come from our own
-   /api/tour/asset proxy (CDN-cached), not from next/image's optimizer. */
-import { tourAssetUrl } from "@/lib/tour";
-import { BRAND } from "../brand";
+import type { CSSProperties } from "react";
 import { CountUp } from "../count-up";
-import { LightSlide } from "../slide-frame";
-import { specIcon } from "../spec-icon";
+import { ServerRack } from "../opening";
+import { chrome, PromptEyebrow } from "../screen-chrome";
+import { DarkSlide } from "../slide-frame";
 import { TourCopy } from "../tour-copy";
 import styles from "../tour-motion.module.css";
-import { stagger, type SlideProps } from "./shared";
+import room from "./infrastructure.module.css";
+import { ROOM_BACKGROUND } from "./dark-parts";
+import { delay, stagger, type SlideProps } from "./shared";
 
-const SPEC_COLORS = [BRAND.tealInk, BRAND.deepTeal, BRAND.purple];
+/** Where the brackets sit beside the rack (canvas pixels, the rack drawn at 1.2x). */
+const top = (px: number) => ({ top: `calc(${px}px + var(--bleed-y, 0px))` }) as CSSProperties;
 
 /**
- * The decks' `feature`: the machines side by side, each with its photo beside
- * its words and its specs along the bottom. The "in simple terms" analogy is
- * the slide's intro.
+ * Back in the server room: the rack from the tour's opening, its compute nodes
+ * and storage server labelled, beside the cluster's numbers. The first machine
+ * is the one in the rack; any others (the storage cluster being set up) follow
+ * as smaller cards. The "in simple terms" analogy is the slide's intro.
  */
 export function InfrastructureSlide({ content, audience, meta }: SlideProps) {
   const { infrastructure } = content;
+  const [main, ...others] = infrastructure.items;
+  const storage = main?.specs.find((spec) => /\b(tb|pb)\b/i.test(spec.unit));
+  const storageSize = storage ? `${storage.value} ${storage.unit}` : null;
   return (
-    <LightSlide
+    <DarkSlide
+      background={ROOM_BACKGROUND}
       meta={meta}
-      eyebrow="Under the hood"
-      title={infrastructure.title}
-      intro={audience !== "visual" && <TourCopy text={infrastructure.analogy} audience={audience} />}
+      commandInBar={false}
+      innerClassName="canvas:flex canvas:flex-col canvas:justify-center canvas:pl-[566px]"
+      art={
+        <div className={room.art} aria-hidden="true">
+          <div className={room.rack}>
+            <ServerRack storage={storageSize} free />
+          </div>
+          <span className={room.bracket} style={{ ...top(186), height: 236 }} />
+          <div className={room.note} style={top(268)}>
+            <p className={`${room.key} ${chrome.mono}`}>node01–04</p>
+            <p className={room.what}>4 compute nodes, 48 cores each</p>
+          </div>
+          <span className={room.bracket} style={{ ...top(434), height: 120 }} />
+          <div className={room.note} style={top(470)}>
+            <p className={`${room.key} ${chrome.mono}`}>storage</p>
+            <p className={room.what}>Storage server{storageSize ? `, ${storageSize}` : ""}</p>
+          </div>
+        </div>
+      }
     >
-      {/* On the canvas the cards share two rows through subgrid (photo and words,
-          then specs), so both cards are the same height and their spec tiles
-          start on the same line and match in size, whatever the copy's length. */}
-      <div className="space-y-6 canvas:grid canvas:auto-cols-fr canvas:grid-flow-col canvas:grid-rows-[auto_auto] canvas:gap-x-6 canvas:gap-y-0 canvas:space-y-0">
-        {infrastructure.items.map((item, itemIndex) => {
-          const src = tourAssetUrl(item.image);
-          return (
-            <article
-              key={item.id}
-              style={stagger(itemIndex)}
-              className={`${styles.enter} flex flex-col gap-6 rounded-3xl border border-[#2b3278]/10 bg-white p-6 shadow-[0_10px_30px_-12px_rgba(43,50,120,0.18)] canvas:row-span-2 canvas:grid canvas:grid-rows-subgrid canvas:gap-0 canvas:rounded-2xl canvas:px-5 canvas:py-[18px]`}
+      <p className={`text-sm text-[#9ff0d8] canvas:text-[15px] ${styles.fadeIn}`} style={delay(150)}>
+        <PromptEyebrow command={meta.command ?? "ssh hpc"} />
+      </p>
+      <h2 className={`mt-3 text-3xl font-black leading-tight tracking-tight canvas:mt-2.5 canvas:text-[46px] canvas:leading-[1.08] ${styles.enter}`} style={delay(80)}>
+        {infrastructure.title}
+      </h2>
+      {audience !== "visual" && (
+        <p className={`mt-3 text-lg text-white/85 canvas:mt-3 canvas:text-[19px] canvas:leading-[1.5] ${styles.enter}`} style={delay(160)}>
+          <TourCopy text={infrastructure.analogy} audience={audience} />
+        </p>
+      )}
+      {main && (
+        <dl className="mt-6 grid grid-cols-3 gap-3 canvas:mt-5">
+          {main.specs.map((spec, i) => (
+            <div
+              key={spec.label || i}
+              className={`flex flex-col-reverse justify-end rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3 canvas:px-4 canvas:py-3 ${styles.enter}`}
+              style={stagger(i, 240)}
             >
-              <div className="flex flex-col gap-6 canvas:grid canvas:grid-cols-[136px_minmax(0,1fr)] canvas:items-start canvas:gap-5">
-                {src && (
-                  <div className="flex h-72 items-center justify-center rounded-2xl bg-[radial-gradient(circle,#ffffff_0%,#dff3ee_100%)] p-6 canvas:h-[136px] canvas:p-3">
-                    <img src={src} alt={`${item.name} photo`} loading="lazy" className="h-full w-auto object-contain" />
-                  </div>
-                )}
-                <div className={src ? "" : "canvas:col-span-2"}>
-                  {item.kicker && (
-                    <p className="font-quicksand text-xs font-bold uppercase tracking-[0.15em] text-[#0a7558] canvas:text-[14px]">{item.kicker}</p>
-                  )}
-                  <h3 className="mt-1 text-3xl font-black text-[#2b3278] canvas:text-[30px] canvas:leading-tight">{item.name}</h3>
-                  {audience !== "visual" && (
-                    <p className="mt-2 text-lg text-[#5b6770] canvas:mt-1.5 canvas:text-[18px] canvas:leading-[1.45]">
-                      <TourCopy text={item.description} audience={audience} />
-                    </p>
-                  )}
-                </div>
-              </div>
-              <dl className="mt-2 grid gap-4 canvas:mt-3.5 canvas:grid-cols-3 canvas:gap-2.5">
-                {item.specs.map((spec, i) => {
-                  const color = SPEC_COLORS[i % SPEC_COLORS.length];
-                  const Icon = specIcon(spec);
-                  return (
-                    <div
-                      key={spec.label || i}
-                      className="flex flex-col rounded-2xl border-l-4 bg-[#f7f6fa] px-5 py-4 canvas:rounded-xl canvas:px-3.5 canvas:py-2.5"
-                      style={{ borderColor: color }}
-                    >
-                      {/* Value first on screen, label under it; the label stays first for screen readers. */}
-                      <dt className="order-last mt-1 text-sm font-medium leading-snug text-[#5b6770] canvas:mt-0.5 canvas:text-[14px]">{spec.label}</dt>
-                      <dd>
-                        {Icon && (
-                          <Icon className="mb-2 h-5 w-5 opacity-70 canvas:mb-1 canvas:h-[18px] canvas:w-[18px]" style={{ color }} aria-hidden="true" />
-                        )}
-                        <span className="flex flex-wrap items-baseline gap-x-1.5">
-                          <span className="text-5xl font-black tracking-tight canvas:text-[30px] canvas:leading-tight" style={{ color }}>
-                            <CountUp value={spec.value} />
-                          </span>
-                          <span className="text-xl font-bold text-[#2b3278]/80 canvas:text-[18px]">{spec.unit}</span>
-                        </span>
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            </article>
-          );
-        })}
-      </div>
-    </LightSlide>
+              <dt className={`mt-1 text-[11px] text-white/75 canvas:text-[14px] canvas:leading-snug ${chrome.label}`}>{spec.label}</dt>
+              <dd className="flex flex-wrap items-baseline gap-x-1.5">
+                <span className={`text-3xl font-extrabold tracking-tight canvas:text-[36px] canvas:leading-tight ${chrome.mono}`}>
+                  <CountUp value={spec.value} />
+                </span>
+                <span className="text-base font-bold text-[#9ff0d8] canvas:text-[17px]">{spec.unit}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {others.map((item, i) => (
+        <article
+          key={item.id}
+          className={`mt-4 rounded-2xl border-[1.5px] border-dashed border-white/30 px-4 py-3 canvas:mt-4 canvas:px-4 canvas:py-3 ${styles.enter}`}
+          style={stagger(i, 420)}
+        >
+          {item.kicker && <p className={`text-[11px] text-[#ffc145] canvas:text-[14px] ${chrome.label}`}>{item.kicker}</p>}
+          <h3 className="mt-1 text-lg font-black canvas:text-[20px] canvas:leading-tight">{item.name}</h3>
+          {audience !== "visual" && (
+            <p className="mt-1 text-sm text-white/80 canvas:text-[15px] canvas:leading-[1.45]">
+              <TourCopy text={item.description} audience={audience} />
+            </p>
+          )}
+          {item.specs.length > 0 && (
+            <p className={`mt-1.5 text-sm text-[#9ff0d8] canvas:text-[15px] ${chrome.mono}`}>
+              {item.specs.map((spec) => `${spec.value} ${spec.unit}`).join(" · ")}
+            </p>
+          )}
+        </article>
+      ))}
+    </DarkSlide>
   );
 }

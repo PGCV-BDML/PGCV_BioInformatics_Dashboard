@@ -12,6 +12,10 @@ import { delay } from "./shared";
 /** The decks' dark gradient: navy through plum to teal. */
 export const DARK_SLIDE_BACKGROUND = "linear-gradient(135deg,#2b3278 0%,#5e205e 45%,#2a7797 85%,#12ca99 130%)";
 
+/** The server room, as in the tour's opening: night blue, lit plum and teal. */
+export const ROOM_BACKGROUND =
+  "radial-gradient(700px 480px at 30% 40%,rgba(94,32,94,0.42),transparent 70%),radial-gradient(800px 520px at 75% 35%,rgba(42,119,151,0.32),transparent 65%),linear-gradient(180deg,#0d1030,#12163a 60%,#0a0c22)";
+
 /**
  * The art behind a dark slide's words: the aurora and the moving A, C, G, T
  * letters, a shade that keeps the words' side dark enough for white text,

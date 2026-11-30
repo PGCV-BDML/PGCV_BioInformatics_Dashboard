@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { chrome } from "../screen-chrome";
 import type { TourCovidStats } from "@/lib/tour-stats";
 import { BRAND, CARD } from "../brand";
 import { CountUp } from "../count-up";
@@ -179,8 +180,8 @@ export function CovidSlide({ content, audience, meta, stats }: SlideProps & { st
                 style={stagger(i)}
               >
                 <span className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: tile.color }} aria-hidden="true" />
-                <dt className="mt-0.5 text-sm font-medium text-[#5b6770] canvas:mt-1.5 canvas:text-[18px] canvas:leading-snug">{tile.label}</dt>
-                <dd className={`font-black tracking-tight text-[#2b3278] tabular-nums ${visual ? "text-6xl canvas:text-[64px] canvas:leading-none" : "text-3xl canvas:text-[36px] canvas:leading-none"}`}>
+                <dt className={`mt-0.5 text-xs text-[#5b6770] canvas:mt-1.5 canvas:text-[14px] canvas:leading-snug ${chrome.label}`}>{tile.label}</dt>
+                <dd className={`font-extrabold tracking-tight text-[#2b3278] ${chrome.mono} ${visual ? "text-6xl canvas:text-[64px] canvas:leading-none" : "text-3xl canvas:text-[36px] canvas:leading-none"}`}>
                   <CountUp value={tile.value} />
                 </dd>
               </div>

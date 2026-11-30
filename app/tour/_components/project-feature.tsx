@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- tour images come from our own
    /api/tour/asset proxy (CDN-cached), not from next/image's optimizer. */
+import { chrome } from "./screen-chrome";
 import type { CSSProperties, ReactNode } from "react";
 import {
   ArrowRight,
@@ -168,10 +169,10 @@ function ProjectStory({ project, audience }: { project: TourProject; audience: A
               className="flex flex-col-reverse justify-end rounded-r-xl border-l-4 bg-white px-4 py-3 canvas:px-3 canvas:py-2"
               style={{ borderColor: HIGHLIGHT_COLORS[i % HIGHLIGHT_COLORS.length] }}
             >
-              <dt className="mt-0.5 text-xs font-medium leading-snug text-[#5b6770] canvas:mt-0 canvas:text-[14px]">{h.label}</dt>
+              <dt className={`mt-0.5 text-xs leading-snug text-[#5b6770] canvas:mt-0 canvas:text-[14px] ${chrome.label}`}>{h.label}</dt>
               <dd className="flex items-baseline gap-1">
                 <span
-                  className={`font-black tracking-tight text-[#2b3278] tabular-nums ${visual ? "text-4xl canvas:text-[40px]" : "text-2xl canvas:text-[24px]"}`}
+                  className={`font-extrabold tracking-tight text-[#2b3278] ${chrome.mono} ${visual ? "text-4xl canvas:text-[40px]" : "text-2xl canvas:text-[24px]"}`}
                 >
                   <CountUp value={h.value} />
                 </span>

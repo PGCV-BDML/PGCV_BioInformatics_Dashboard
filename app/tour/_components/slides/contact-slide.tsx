@@ -103,7 +103,7 @@ const vars = (values: Record<string, string>) => values as CSSProperties;
  * top left, the emails top right. For the Visual audience the slide becomes
  * its QR codes, in front of the helix where the title slide has it.
  */
-export function ContactSlide({ content, audience }: Omit<SlideProps, "meta">) {
+export function ContactSlide({ content, audience, meta }: Omit<SlideProps, "meta"> & { meta?: SlideProps["meta"] }) {
   const { contact } = content;
   // Visual turns the slide into its QR codes: scan and go, nothing to copy down.
   const scanOnly = audience === "visual" && contact.qrCodes.length > 0;
@@ -115,6 +115,7 @@ export function ContactSlide({ content, audience }: Omit<SlideProps, "meta">) {
   return (
     <DarkSlide
       background={DARK_SLIDE_BACKGROUND}
+      meta={meta}
       innerClassName={scanOnly ? "canvas:flex canvas:flex-col canvas:justify-center" : ""}
       art={
         <DarkSlideArt screenRef={screenRef}>

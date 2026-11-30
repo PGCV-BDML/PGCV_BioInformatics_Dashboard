@@ -12,7 +12,7 @@
  */
 
 .root {
-  --mono: var(--font-geist-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  --mono: var(--font-tour-mono, var(--font-geist-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace));
   --zoom-ease: cubic-bezier(0.7, 0, 0.25, 1);
   --teal: #12ca99;
   --orange: #ff8601;
@@ -548,4 +548,83 @@
   50% {
     opacity: 0;
   }
+}
+
+/* ---- The rack outside the room (the infrastructure slide places it) ------ */
+
+.rack.free {
+  position: relative;
+  left: auto;
+  top: auto;
+}
+
+/* ---- The closing: the opening in reverse (Closing in opening.tsx) -------- */
+
+@media (width >= 48rem) {
+  /* Inside the screen, where the contact slide is... */
+  .root[data-phase="held"] .cam {
+    transform: translate(-1310px, -410px) scale(2.5);
+  }
+
+  .root[data-phase="held"] .shot {
+    transform-origin: var(--bleed-x, 0px) var(--bleed-y, 0px);
+    transform: translate(0px, 0px) scale(1);
+    clip-path: inset(0px 0px round 0px);
+  }
+
+  /* ...then back out into the room, the slide shrinking onto the monitor. */
+  .root[data-phase="unzoom"] .cam {
+    transform: none;
+    transition: transform 1.45s var(--zoom-ease);
+  }
+
+  .root:is([data-phase="unzoom"], [data-phase="logout"], [data-phase="bye"]) .shot {
+    transform-origin: var(--bleed-x, 0px) var(--bleed-y, 0px);
+    transform: translate(524px, 164px) scale(0.4);
+    clip-path: inset(var(--bleed-y, 0px) var(--bleed-x, 0px) round 8px);
+    transition:
+      transform 1.45s var(--zoom-ease),
+      clip-path 1.45s var(--zoom-ease),
+      opacity 0.45s ease;
+  }
+
+  /* The slide goes, and the terminal says goodbye. */
+  .root:is([data-phase="logout"], [data-phase="bye"]) .shot {
+    opacity: 0;
+  }
+}
+
+.root:is([data-phase="held"], [data-phase="unzoom"]) .glass {
+  opacity: 0;
+}
+
+.root:is([data-phase="logout"], [data-phase="bye"]) .prompt {
+  opacity: 1;
+}
+
+.bye {
+  margin-top: 18px;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.root[data-phase="bye"] .bye {
+  opacity: 1;
+}
+
+.byeBig {
+  font: 800 28px/1.2 var(--font-aileron, "Aileron", system-ui, sans-serif);
+  color: #fff;
+}
+
+.byeSite {
+  margin-top: 6px;
+  font: 500 15px var(--mono);
+  color: var(--mint);
+}
+
+.byeClosed {
+  margin-top: 10px;
+  font: 500 14px var(--mono);
+  color: rgb(255 255 255 / 0.45);
 }

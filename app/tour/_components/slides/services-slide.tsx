@@ -1,4 +1,5 @@
 import type { Audience, TourService } from "@/lib/tour";
+import { chrome } from "../screen-chrome";
 import { CARD, SERVICE_HEX } from "../brand";
 import { LightSlide } from "../slide-frame";
 import { ServiceIcon } from "../service-icons";
@@ -37,7 +38,7 @@ function ServiceCard({ service, audience, order }: { service: TourService; audie
       {!visual && service.tag && (
         // Pinned to the card's foot, so the pills in the row line up.
         <span
-          className="mt-auto self-start rounded-full px-2.5 py-1.5 text-[11px] font-semibold leading-tight canvas:text-[14px]"
+          className={`mt-auto self-start rounded-full px-2.5 py-1.5 text-[11px] font-semibold leading-tight canvas:text-[14px] ${chrome.mono}`}
           style={{ color, backgroundColor: `${color}14` }}
         >
           {service.tag}

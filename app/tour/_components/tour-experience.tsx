@@ -17,12 +17,15 @@ import type { TourCovidStats } from "@/lib/tour-stats";
 import type { TourPhyloSummary } from "@/lib/tour-phylo";
 import type { TourVirusSummary } from "@/lib/tour-virus";
 import { HelixProgress } from "./helix-progress";
+import { CLOSING_MS, Closing } from "./opening";
+import { PartCurtain } from "./part-curtain";
 import { InlineScript } from "./inline-script";
 import { JOURNEY_SCENE_MS } from "./sample-journey";
 import { rewindReveal, watchReveal, type RevealState } from "./use-reveal";
 import { deckScaleScript, useDeckScale } from "./deck-scale";
 import { useFitCheck } from "./fit-check";
 import type { SlideMeta } from "./slide-frame";
+import type { TourPartNumber } from "./tour-parts";
 import { AgendaSlide } from "./slides/agenda-slide";
 import { ContactSlide } from "./slides/contact-slide";
 import { CovidSlide } from "./slides/covid-slide";
@@ -49,15 +52,56 @@ type SlideSpec =
   | { kind: "results"; item: ShowcaseCopy }
   | { kind: "project"; project: TourProject };
 
-/** A slide: its anchor (…/tour#services), its name in the progress bar, and what it shows. */
-type SlideEntry = { id: string; nav: string; spec: SlideSpec };
+/**
+ * A slide: its anchor (…/tour#services), its name in the progress bar, what it
+ * shows, its part of the tour and the command it "runs" (tour-parts.ts).
+ */
+type SlideEntry = { id: string; nav: string; spec: SlideSpec; part: TourPartNumber; command: string };
+
+/** Each kind of slide's part of the tour and the command shown in its eyebrow's place. */
+function slideRole(spec: SlideSpec): { part: TourPartNumber; command: string } {
+  switch (spec.kind) {
+    case "welcome":
+      return { part: 0, command: "" };
+    case "intro":
+      return { part: 1, command: "man bioinformatics" };
+    case "journey":
+      return { part: 1, command: "./sample-to-sequence" };
+    case "services":
+      return { part: 1, command: "ls services/" };
+    case "results":
+      return { part: 1, command: `ls results/${spec.item.id}/` };
+    case "trainings":
+      return { part: 2, command: "ls trainings/" };
+    case "lab-map":
+      return { part: 2, command: "cd lab/ && ls" };
+    case "infrastructure":
+      return { part: 2, command: "ssh hpc" };
+    case "project":
+      return { part: 3, command: `cat projects/${spec.project.id}/README.md` };
+    case "covid":
+      return { part: 3, command: "cat covid-19/summary.txt" };
+    case "variant-tree":
+      return { part: 3, command: "view covid-19/tree.nwk" };
+    case "virus":
+      return { part: 3, command: "view covid-19/spike-7KJ2.pdb" };
+    case "agenda":
+      return { part: 4, command: "cat agenda.md" };
+    case "team":
+      return { part: 4, command: "whoami" };
+    case "videos":
+      return { part: 4, command: "ls videos/" };
+    case "contact":
+      return { part: 4, command: "cat contact.txt" };
+  }
+}
 
 /** The tour's slides, in order. Slides with nothing to show are left out. */
 export function tourSlides(
   content: TourContent,
   { phylo, virus, labMap }: { phylo: boolean; virus: boolean; labMap: boolean },
 ): SlideEntry[] {
-  const slides: SlideEntry[] = [
+  const slides: Omit<SlideEntry, "part" | "command">[] = [
     { id: "welcome", nav: "Welcome", spec: { kind: "welcome" } },
     { id: "intro", nav: "Bioinformatics", spec: { kind: "intro" } },
     { id: "sample-to-sequence", nav: "Sample to sequence", spec: { kind: "journey" } },
@@ -82,7 +126,7 @@ export function tourSlides(
   if (content.team.members.length) slides.push({ id: "team", nav: "Team", spec: { kind: "team" } });
   if (content.videos.items.length) slides.push({ id: "videos", nav: "Videos", spec: { kind: "videos" } });
   slides.push({ id: "contact", nav: "Contact", spec: { kind: "contact" } });
-  return slides;
+  return slides.map((slide) => ({ ...slide, ...slideRole(slide.spec) }));
 }
 
 const TOUR_MAIN_ID = "tour-main";
@@ -205,6 +249,7 @@ export function TourExperience({
   phylo = null,
   virus = null,
   labMap = false,
+  fontClassName = "",
 }: {
   content: TourContent;
   stats: TourCovidStats | null;
@@ -212,6 +257,8 @@ export function TourExperience({
   virus?: TourVirusSummary | null;
   /** Whether the lab map page loaded; the slide is hidden otherwise. */
   labMap?: boolean;
+  /** The tour's own font variables (JetBrains Mono), from the page. */
+  fontClassName?: string;
 }) {
   const [audience, setAudience] = useState<Audience>("general");
   const [presenting, setPresenting] = useState(false);
@@ -221,6 +268,11 @@ export function TourExperience({
   const [autoAdvance, setAutoAdvance] = useState(false);
   // Counts the welcome's opening replays: Present mode starting on it, auto-advance coming back round.
   const [openingRun, setOpeningRun] = useState(0);
+  // The closing (the opening in reverse) on the last slide: how often it has played, and whether it is up.
+  const [closingRun, setClosingRun] = useState(0);
+  const [closingOn, setClosingOn] = useState(false);
+  // The `cd` curtain over the first slide of a part, while it plays.
+  const [curtain, setCurtain] = useState<{ index: number; key: number } | null>(null);
   // In Present mode the controls and the cursor fade after a few still seconds, as in the decks.
   const [idle, setIdle] = useState(false);
   // Opt-in, remembered per browser. Its button only renders in Present mode,
@@ -248,11 +300,29 @@ export function TourExperience({
     [content, phylo, virus, labMap],
   );
   const sectionIds = useMemo(() => slides.map((slide) => slide.id), [slides]);
+  // Each part's slides by name, for its curtain; the sample results count once.
+  const partSlides = useMemo(() => {
+    const names = new Map<number, string[]>();
+    for (const slide of slides) {
+      const name = slide.spec.kind === "results" ? "Sample results" : slide.nav;
+      const list = names.get(slide.part) ?? [];
+      if (!list.includes(name)) list.push(name);
+      names.set(slide.part, list);
+    }
+    return names;
+  }, [slides]);
 
   /** Scrolls to a slide, at its first step unless told otherwise. */
   const goTo = useCallback(
     (index: number, step = 0) => {
       const clamped = Math.max(0, Math.min(sectionIds.length - 1, index));
+      const from = slides[current];
+      const to = slides[clamped];
+      // Moving on into a new part while presenting: its curtain types the `cd` over its first slide.
+      if (presenting && clamped === current + 1 && from && to && to.part > 0 && to.part !== from.part && !prefersReducedMotion()) {
+        setCurtain((prev) => ({ index: clamped, key: (prev?.key ?? 0) + 1 }));
+      }
+      setClosingOn(false);
       setCurrent(clamped);
       setSlideStep({ index: clamped, step });
       sectionRefs.current[clamped]?.scrollIntoView({
@@ -260,12 +330,14 @@ export function TourExperience({
         block: "start",
       });
     },
-    [sectionIds.length],
+    [sectionIds.length, slides, current, presenting],
   );
 
   const stopPresenting = useCallback(() => {
     setPresenting(false);
     setAutoAdvance(false);
+    setCurtain(null);
+    setClosingOn(false);
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
@@ -389,10 +461,22 @@ export function TourExperience({
   useEffect(() => {
     if (!presenting || !autoAdvance) return;
     let timer = 0;
+    let outro = 0;
+    const last = current + 1 >= sectionIds.length;
+    // On the last slide, the closing plays out its final seconds before the tour starts over.
+    if (last && !prefersReducedMotion()) {
+      outro = window.setTimeout(
+        () => {
+          setClosingRun((n) => n + 1);
+          setClosingOn(true);
+        },
+        Math.max(0, currentSlideMs - CLOSING_MS),
+      );
+    }
     const arm = () => {
       timer = window.setTimeout(() => {
         if (document.hidden || document.activeElement?.matches("iframe, video")) arm();
-        else if (current + 1 >= sectionIds.length) {
+        else if (last) {
           // Back to the start: the lobby screen plays the opening again.
           setOpeningRun((n) => n + 1);
           goTo(0);
@@ -400,7 +484,10 @@ export function TourExperience({
       }, currentSlideMs);
     };
     arm();
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(outro);
+    };
   }, [presenting, autoAdvance, current, currentSlideMs, goTo, sectionIds.length]);
 
   useEffect(() => {
@@ -416,9 +503,19 @@ export function TourExperience({
       if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(event.key)) {
         event.preventDefault();
         if (step < lastStep(current)) setSlideStep({ index: current, step: step + 1 });
-        else goTo(current + 1);
+        else if (current + 1 < sectionIds.length) goTo(current + 1);
+        else if (!closingOn && !prefersReducedMotion()) {
+          // Past the last slide: pull back out of the screen and log out.
+          setClosingRun((n) => n + 1);
+          setClosingOn(true);
+        }
       } else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(event.key)) {
         event.preventDefault();
+        // Back from the closing: the contact slide again.
+        if (closingOn) {
+          setClosingOn(false);
+          return;
+        }
         // Going back lands on the previous slide's last step, as if it had just been played.
         if (step > 0 && !autoAdvance) setSlideStep({ index: current, step: step - 1 });
         else goTo(current - 1, lastStep(current - 1));
@@ -439,14 +536,14 @@ export function TourExperience({
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("fullscreenchange", onFullscreenChange);
     };
-  }, [presenting, autoAdvance, current, slideStep, goTo, sectionIds, stopPresenting]);
+  }, [presenting, autoAdvance, current, slideStep, goTo, sectionIds, stopPresenting, closingOn]);
 
-  const renderSlide = ({ id, spec }: SlideEntry, index: number): ReactNode => {
-    const meta: SlideMeta = { number: index + 1, total: slides.length };
+  const renderSlide = ({ id, spec, part, command }: SlideEntry, index: number): ReactNode => {
+    const meta: SlideMeta = { number: index + 1, total: slides.length, part, command };
     const props = { content, audience, meta };
     switch (spec.kind) {
       case "welcome":
-        return <WelcomeSlide content={content} audience={audience} opening={openingRun} />;
+        return <WelcomeSlide content={content} audience={audience} meta={meta} opening={openingRun} />;
       case "intro":
         return <IntroSlide audience={audience} meta={meta} />;
       case "journey":
@@ -484,7 +581,11 @@ export function TourExperience({
       case "videos":
         return <VideosSlide content={content} meta={meta} />;
       case "contact":
-        return <ContactSlide content={content} audience={audience} />;
+        return (
+          <Closing run={closingRun} on={closingOn}>
+            <ContactSlide content={content} audience={audience} meta={meta} />
+          </Closing>
+        );
     }
     return id;
   };
@@ -494,7 +595,7 @@ export function TourExperience({
       data-presenting={presenting || undefined}
       data-audience={audience}
       data-idle={(presenting && idle) || undefined}
-      className={`group/tour min-h-screen bg-[#f7f6fa] font-aileron text-[#333333] ${presenting && idle ? "cursor-none" : ""}`}
+      className={`group/tour min-h-screen bg-[#f7f6fa] font-aileron text-[#333333] ${fontClassName} ${presenting && idle ? "cursor-none" : ""}`}
     >
       {/* Present mode is full screen: the slides get the whole height, and the controls move to the bottom bar. */}
       <header
@@ -552,7 +653,12 @@ export function TourExperience({
             }}
             className={slideStyles.section}
           >
-            <div className={slideStyles.canvas}>{renderSlide(slide, index)}</div>
+            <div className={slideStyles.canvas}>
+              {renderSlide(slide, index)}
+              {curtain?.index === index && (
+                <PartCurtain key={curtain.key} part={slide.part} slides={partSlides.get(slide.part) ?? []} onDone={() => setCurtain(null)} />
+              )}
+            </div>
           </section>
         ))}
       </main>

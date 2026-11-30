@@ -1,0 +1,116 @@
+/*
+ * The curtain between two parts (part-curtain.tsx), over the part's first
+ * slide in Present mode. Canvas pixels, with the content kept in the canvas's
+ * 1280 x 720 middle on a screen that isn't 16:9.
+ */
+
+.curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(700px 480px at 30% 40%, rgb(94 32 94 / 0.42), transparent 70%),
+    radial-gradient(800px 520px at 75% 35%, rgb(42 119 151 / 0.32), transparent 65%),
+    linear-gradient(180deg, #0d1030, #12163a 60%, #0a0c22);
+  transition: opacity 0.3s ease;
+}
+
+.curtain[data-state="lifting"] {
+  opacity: 0;
+}
+
+.inner {
+  position: absolute;
+  left: calc(120px + var(--bleed-x, 0px));
+  right: calc(120px + var(--bleed-x, 0px));
+  top: calc(170px + var(--bleed-y, 0px));
+  font-family: var(--font-tour-mono, var(--font-geist-mono, ui-monospace, SFMono-Regular, Menlo, monospace));
+}
+
+.ps1 {
+  font-size: 20px;
+  font-weight: 500;
+  color: #8b91c4;
+}
+
+.ps1 span {
+  color: #5aaef0;
+}
+
+.cmd {
+  margin-top: 10px;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.chev {
+  color: #12ca99;
+}
+
+.caret {
+  display: inline-block;
+  width: 22px;
+  height: 44px;
+  margin-left: 4px;
+  vertical-align: -6px;
+  background: #12ca99;
+}
+
+.kick,
+.name,
+.list {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
+}
+
+.curtain:is([data-state="named"], [data-state="lifting"]) :is(.kick, .name, .list) {
+  opacity: 1;
+  transform: none;
+}
+
+.kick {
+  margin-top: 40px;
+  font-family: var(--font-quicksand), "Quicksand", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #9ff0d8;
+}
+
+.name {
+  margin-top: 10px;
+  font-family: var(--font-aileron, "Aileron", system-ui, sans-serif);
+  font-size: 84px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.num {
+  position: relative;
+  top: 8px;
+  margin-right: 16px;
+  vertical-align: top;
+  font-family: var(--font-tour-mono, var(--font-geist-mono, ui-monospace, monospace));
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #12ca99;
+}
+
+.list {
+  margin-top: 16px;
+  font-family: var(--font-aileron, "Aileron", system-ui, sans-serif);
+  font-size: 24px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.76);
+  transition-delay: 0.12s;
+}

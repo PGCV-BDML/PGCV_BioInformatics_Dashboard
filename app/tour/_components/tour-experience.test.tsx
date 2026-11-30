@@ -330,7 +330,12 @@ describe("TourExperience", () => {
     const scene = () =>
       screen.getAllByRole("button", { name: /^Step \d: / }).findIndex((b) => b.getAttribute("aria-current") === "step");
 
+    // Into the first part: its curtain types `cd what-we-do`, and the next key only lifts it.
     press("ArrowRight");
+    expect(screen.getByText("Part 1 of 4")).toBeInTheDocument();
+    press("ArrowRight");
+    expect(screen.queryByText("Part 1 of 4")).not.toBeInTheDocument();
+    expect(onSlide("Bioinformatics")).toBe(true);
     press("ArrowRight");
     expect(onSlide("Sample to sequence")).toBe(true);
     expect(scene()).toBe(0);
@@ -388,19 +393,29 @@ describe("TourExperience", () => {
     expect(screen.queryByRole("region", { name: "Projects" })).not.toBeInTheDocument();
   });
 
-  it("numbers every light slide in its footer, out of the slides shown", () => {
+  it("shows the command each slide runs in its eyebrow's place, and its part's folder", () => {
+    render(<TourExperience content={content} stats={null} />);
+    expect(document.getElementById("services")).toHaveTextContent("ls services/");
+    expect(document.getElementById("services")).toHaveTextContent("~/lab-tour/what-we-do");
+    expect(document.getElementById("infrastructure")).toHaveTextContent("ssh hpc");
+    expect(document.getElementById("infrastructure")).toHaveTextContent("~/lab-tour/how-we-work");
+    expect(document.getElementById("covid-19")).toHaveTextContent("cat covid-19/summary.txt");
+    // The dark contact slide shows its command in the window bar.
+    expect(document.getElementById("contact")).toHaveTextContent("cat contact.txt");
+  });
+
+  it("numbers every slide in its status line, out of the slides shown", () => {
     render(<TourExperience content={content} stats={null} />);
     const sections = Array.from(document.querySelectorAll<HTMLElement>("main > section"));
     const total = sections.length;
     sections.forEach((section, i) => {
       const frame = section.querySelector("[data-slide-frame]");
       expect(frame, section.id).not.toBeNull();
-      if (frame?.getAttribute("data-slide-frame") === "light") {
-        expect(section).toHaveTextContent(`${i + 1} / ${total}`);
-        expect(section).toHaveTextContent("Lab tour · PGC Visayas");
-      }
+      // Every slide's status line counts it, and its window bar names the tour.
+      expect(section).toHaveTextContent(`${String(i + 1).padStart(String(total).length, "0")}/${total}`);
+      expect(section).toHaveTextContent("Lab tour · PGC Visayas");
     });
-    // The welcome and contact slides are dark, with no footer, as in the decks.
+    // The welcome and contact slides are dark, as in the decks.
     expect(sections[0]!.querySelector("[data-slide-frame=dark]")).not.toBeNull();
     expect(sections.at(-1)!.querySelector("[data-slide-frame=dark]")).not.toBeNull();
   });

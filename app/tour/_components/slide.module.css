@@ -274,13 +274,18 @@
     line-height: 1.25;
   }
 
-  /* The footer: the logo at the left; the tour's title and the slide number at the right;
-     the slide's source, when it has one, on one line just above them. */
+  /* The window bar (screen-chrome.tsx) takes the logo line's place at the top. */
+  .topline {
+    display: none;
+  }
+
+  /* The slide's source, when it has one: one line just above the status line
+     (screen-chrome.tsx), which takes the footer's place. */
   .foot {
     position: absolute;
     left: var(--m-side);
     right: var(--m-side);
-    bottom: 24px;
+    bottom: 48px;
     max-width: none;
     margin: 0;
     display: flex;
