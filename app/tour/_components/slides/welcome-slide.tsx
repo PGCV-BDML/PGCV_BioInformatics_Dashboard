@@ -163,9 +163,11 @@ export function WelcomeSlide({
           className={`mt-5 max-w-3xl text-4xl font-black leading-[1.08] tracking-tight text-balance canvas:mt-4 canvas:max-w-[660px] canvas:text-[58px] canvas:leading-[1.05] ${styles.enter}`}
           style={delay(250)}
         >
+          {/* The lead-in ("Welcome to the") in Quicksand, over the lab's name in plain white. */}
           <HighlightedTitle
             text={hero.title}
-            leadClassName="mb-1 text-xl font-medium tracking-normal text-white/80 canvas:mb-1.5 canvas:text-[26px] canvas:leading-tight"
+            gradient={false}
+            leadClassName="mb-1 font-quicksand text-xl font-semibold tracking-normal text-white/85 canvas:mb-1.5 canvas:text-[26px] canvas:leading-tight"
           />
         </h1>
         {hero.byline && (

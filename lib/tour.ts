@@ -132,12 +132,11 @@ export type TourContent = {
   hero: {
     eyebrow: string;
     /**
-     * One **word** in double stars is drawn in the gradient, and the words before it
-     * become a smaller line above ("Welcome to the **Bioinformatics** and …"). Without
-     * stars, the last word is.
+     * The words before a **starred** word become a smaller line above the rest
+     * ("Welcome to the **Bioinformatics** and …").
      */
     title: string;
-    /** The line under the title, e.g. the centre's name. */
+    /** An optional line under the title, e.g. the centre's name. */
     byline: string | null;
     intro: TourText;
     facts: { value: string; label: string }[];
@@ -578,8 +577,8 @@ export const FALLBACK_TOUR: TourContent = {
   hero: {
     eyebrow: "Lab tour",
     title: "Welcome to the **Bioinformatics** and Data Management Laboratory",
-    byline: "Philippine Genome Center Visayas",
-    intro: "We turn raw DNA and RNA sequence data into answers — and train the next generation of bioinformaticians.",
+    byline: null,
+    intro: "Bringing genomic science home to the Visayas.",
     facts: [
       { value: "120", label: "CPU cores in our HPC server" },
       { value: "360 TB", label: "of genomic data storage" },

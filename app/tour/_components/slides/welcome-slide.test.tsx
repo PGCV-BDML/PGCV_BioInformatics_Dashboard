@@ -21,7 +21,8 @@ describe("WelcomeSlide", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Welcome to the Bioinformatics and Data Management Laboratory" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Philippine Genome Center Visayas")).toBeInTheDocument();
+    // No byline in the content, so no line under the title.
+    expect(screen.queryByText("Philippine Genome Center Visayas")).not.toBeInTheDocument();
     // The helix, the flying bases, the read and the server room are decoration.
     for (const art of container.querySelectorAll("[aria-hidden=true]")) {
       expect(art.closest("h1, p")).toBeNull();

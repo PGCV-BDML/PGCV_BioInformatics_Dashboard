@@ -86,8 +86,19 @@ export function titleParts(title: string): TitleParts {
   return { lead: "", head, word, tail: "" };
 }
 
-/** The title slide's title: the lead-in line, if any, over the title with its gradient word. */
-export function HighlightedTitle({ text, leadClassName = "" }: { text: string; leadClassName?: string }) {
+/**
+ * The title slide's title: the lead-in line, if any, over the title, with its
+ * starred (or last) word in the gradient unless `gradient` is false.
+ */
+export function HighlightedTitle({
+  text,
+  leadClassName = "",
+  gradient = true,
+}: {
+  text: string;
+  leadClassName?: string;
+  gradient?: boolean;
+}) {
   const { lead, head, word, tail } = titleParts(text);
   return (
     <>
@@ -95,7 +106,7 @@ export function HighlightedTitle({ text, leadClassName = "" }: { text: string; l
       {/* Keeps the heading's words apart when it is read as one line. */}
       {lead && " "}
       {head}
-      <span className="bg-[linear-gradient(90deg,#9ff0d8,#5aaef0)] bg-clip-text text-transparent">{word}</span>
+      {gradient ? <span className="bg-[linear-gradient(90deg,#9ff0d8,#5aaef0)] bg-clip-text text-transparent">{word}</span> : word}
       {tail}
     </>
   );
