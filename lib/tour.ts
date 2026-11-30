@@ -131,7 +131,14 @@ export type TourVideo = {
 export type TourContent = {
   hero: {
     eyebrow: string;
+    /**
+     * One **word** in double stars is drawn in the gradient, and the words before it
+     * become a smaller line above ("Welcome to the **Bioinformatics** and …"). Without
+     * stars, the last word is.
+     */
     title: string;
+    /** The line under the title, e.g. the centre's name. */
+    byline: string | null;
     intro: TourText;
     facts: { value: string; label: string }[];
   };
@@ -401,6 +408,7 @@ export function parseTourContent(raw: unknown): TourContent {
     hero: {
       eyebrow: str(hero.eyebrow, "hero.eyebrow"),
       title: str(hero.title, "hero.title"),
+      byline: optStr(hero.byline),
       intro: text(hero.intro, "hero.intro"),
       facts: arr(hero.facts, "hero.facts").map((f, i) => {
         const o = obj(f, `hero.facts[${i}]`);
@@ -568,10 +576,10 @@ export function parseTourContent(raw: unknown): TourContent {
 
 export const FALLBACK_TOUR: TourContent = {
   hero: {
-    eyebrow: "Welcome to the lab tour",
-    title: "Bringing genomic science home to the Visayas",
-    intro:
-      "The Bioinformatics and Data Management Laboratory of the Philippine Genome Center Visayas turns raw DNA and RNA sequence data into answers — and trains the next generation of bioinformaticians.",
+    eyebrow: "Lab tour",
+    title: "Welcome to the **Bioinformatics** and Data Management Laboratory",
+    byline: "Philippine Genome Center Visayas",
+    intro: "We turn raw DNA and RNA sequence data into answers — and train the next generation of bioinformaticians.",
     facts: [
       { value: "120", label: "CPU cores in our HPC server" },
       { value: "360 TB", label: "of genomic data storage" },

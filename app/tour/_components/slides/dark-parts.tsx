@@ -67,3 +67,32 @@ export function GradientLastWord({ text }: { text: string }) {
     </>
   );
 }
+
+export type TitleParts = { lead: string; head: string; word: string; tail: string };
+
+/**
+ * A title's parts. A **word** in double stars is the gradient word, and the
+ * words before it are the lead-in line ("Welcome to the **Bioinformatics** and
+ * …"). Without stars, the last word is the gradient word and there is no lead-in.
+ */
+export function titleParts(title: string): TitleParts {
+  const marked = /^([^*]*)\*\*([^*]+)\*\*([^*]*)$/.exec(title.trim());
+  if (marked) return { lead: marked[1]!.trim(), head: "", word: marked[2]!, tail: marked[3]! };
+  const [head, word] = splitLastWord(title);
+  return { lead: "", head, word, tail: "" };
+}
+
+/** The title slide's title: the lead-in line, if any, over the title with its gradient word. */
+export function HighlightedTitle({ text, leadClassName = "" }: { text: string; leadClassName?: string }) {
+  const { lead, head, word, tail } = titleParts(text);
+  return (
+    <>
+      {lead && <span className={`block ${leadClassName}`}>{lead}</span>}
+      {/* Keeps the heading's words apart when it is read as one line. */}
+      {lead && " "}
+      {head}
+      <span className="bg-[linear-gradient(90deg,#9ff0d8,#5aaef0)] bg-clip-text text-transparent">{word}</span>
+      {tail}
+    </>
+  );
+}

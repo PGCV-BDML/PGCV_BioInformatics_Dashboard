@@ -1,11 +1,12 @@
 import type { CSSProperties } from "react";
+import { Opening } from "../opening";
 import { DarkSlide } from "../slide-frame";
 import { TourCopy } from "../tour-copy";
 import { BASE_COLOR, pairCentre, TurningHelix, type Base, type HelixPlacement } from "../turning-helix";
 import { useOnScreen } from "../use-reveal";
 import styles from "../tour-motion.module.css";
 import art from "./welcome.module.css";
-import { BrandLine, DARK_SLIDE_BACKGROUND, DarkSlideArt, GradientLastWord } from "./dark-parts";
+import { BrandLine, DARK_SLIDE_BACKGROUND, DarkSlideArt, HighlightedTitle } from "./dark-parts";
 import { delay, stagger, type SlideProps } from "./shared";
 
 const BASE_CLASS: Record<Base, string | undefined> = { A: art.A, C: art.C, G: art.G, T: art.T };
@@ -115,73 +116,96 @@ function StorageGauge() {
   );
 }
 
+/** The boot log's lines for the welcome's facts: the cluster's cores and its storage. */
+export function bootFacts(facts: Fact[]): { lines: string[]; storage: string | null } {
+  const cores = facts.find((fact) => factPicture(fact) === "cores");
+  const storage = facts.find((fact) => factPicture(fact) === "storage");
+  const lines = [cores && `${cores.value} CPU cores ready`, storage && `mounted /data · ${storage.value}`];
+  return { lines: lines.filter((line): line is string => Boolean(line)), storage: storage?.value ?? null };
+}
+
 /**
  * The title slide: the lab's logo and the words on the left, held still once
  * they have risen in; on the right, a double helix turning, its bases flying
  * into a sequencing read. The two facts carry a picture each: the cluster's
- * cores at work and its storage.
+ * cores at work and its storage. It opens inside the server room (opening.tsx);
+ * a new `opening` number replays that.
  */
-export function WelcomeSlide({ content, audience }: Omit<SlideProps, "meta">) {
+export function WelcomeSlide({ content, audience, opening = 0 }: Omit<SlideProps, "meta"> & { opening?: number }) {
   const { hero } = content;
   const [screenRef, onScreen] = useOnScreen<HTMLSpanElement>();
   const paused = onScreen === false ? (art.paused ?? "") : "";
+  const boot = bootFacts(hero.facts);
   return (
-    <DarkSlide
-      background={DARK_SLIDE_BACKGROUND}
-      innerClassName={`${art.slide} canvas:flex canvas:flex-col canvas:items-start canvas:justify-center`}
-      art={
-        <DarkSlideArt screenRef={screenRef}>
-          <div className={`${art.slide} ${art.art} ${paused}`} aria-hidden="true">
-            <TurningHelix placement={STANDING_HELIX} />
-            <FlyingBases />
-            <ReadCard />
-          </div>
-        </DarkSlideArt>
-      }
-    >
-      <BrandLine eyebrow={hero.eyebrow} />
-      <h1
-        className={`mt-5 max-w-3xl text-4xl font-black leading-[1.08] tracking-tight text-balance canvas:mt-4 canvas:max-w-[640px] canvas:text-[64px] canvas:leading-[1.05] ${styles.enter}`}
-        style={delay(250)}
+    <Opening facts={boot.lines} storage={boot.storage} run={opening}>
+      <DarkSlide
+        background={DARK_SLIDE_BACKGROUND}
+        innerClassName={`${art.slide} canvas:flex canvas:flex-col canvas:items-start canvas:justify-center`}
+        art={
+          <DarkSlideArt screenRef={screenRef}>
+            <div className={`${art.slide} ${art.art} ${paused}`} aria-hidden="true">
+              <TurningHelix placement={STANDING_HELIX} />
+              <FlyingBases />
+              <ReadCard />
+            </div>
+          </DarkSlideArt>
+        }
       >
-        <GradientLastWord text={hero.title} />
-      </h1>
-      {audience !== "visual" && (
-        <p
-          className={`mt-6 max-w-2xl text-lg leading-relaxed text-white/85 canvas:mt-3.5 canvas:max-w-[640px] canvas:text-[22px] canvas:leading-normal ${styles.enter}`}
-          style={delay(400)}
+        <BrandLine eyebrow={hero.eyebrow} />
+        <h1
+          className={`mt-5 max-w-3xl text-4xl font-black leading-[1.08] tracking-tight text-balance canvas:mt-4 canvas:max-w-[660px] canvas:text-[58px] canvas:leading-[1.05] ${styles.enter}`}
+          style={delay(250)}
         >
-          <TourCopy text={hero.intro} audience={audience} />
-        </p>
-      )}
-      {hero.facts.length > 0 && (
-        <dl className={`mt-12 grid grid-cols-2 gap-3 canvas:mt-[22px] canvas:flex canvas:gap-4 ${paused}`}>
-          {hero.facts.map((fact, i) => {
-            const picture = factPicture(fact);
-            const cores = Number.parseInt(fact.value.replace(/,/g, ""), 10);
-            return (
-              <div
-                key={fact.label}
-                className={`grid content-start rounded-2xl border border-white/15 bg-white/[0.08] px-5 py-4 backdrop-blur-sm canvas:grid-cols-[auto_auto] canvas:items-center canvas:gap-x-[18px] canvas:py-3 ${styles.enter}`}
-                style={stagger(i, 550)}
-              >
-                <dt className="row-start-2 mt-1 text-balance text-sm font-medium text-white/75 canvas:mt-0.5 canvas:max-w-[130px] canvas:text-[14px] canvas:leading-snug">
-                  {fact.label}
-                </dt>
-                {/* No count-up here: the opening slide must not wait for JavaScript to show its numbers. */}
-                <dd className="contents">
-                  <span className="row-start-1 text-3xl font-black tracking-tight canvas:text-[36px] canvas:leading-tight">{fact.value}</span>
-                  {picture && (
-                    <span className="hidden canvas:col-start-2 canvas:row-span-2 canvas:row-start-1 canvas:block" aria-hidden="true">
-                      {picture === "cores" && Number.isFinite(cores) ? <Cores count={cores} /> : picture === "storage" ? <StorageGauge /> : null}
-                    </span>
-                  )}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      )}
-    </DarkSlide>
+          <HighlightedTitle
+            text={hero.title}
+            leadClassName="mb-1 text-xl font-medium tracking-normal text-white/80 canvas:mb-1.5 canvas:text-[26px] canvas:leading-tight"
+          />
+        </h1>
+        {hero.byline && (
+          <p
+            className={`mt-3 flex items-center gap-3 text-lg font-bold before:h-[3px] before:w-7 before:shrink-0 before:rounded-full before:bg-[linear-gradient(90deg,#ff8601,#c51b4a,#8a2990,#0176c3)] before:content-[''] canvas:mt-3.5 canvas:text-[22px] canvas:leading-snug ${styles.enter}`}
+            style={delay(330)}
+          >
+            {hero.byline}
+          </p>
+        )}
+        {audience !== "visual" && (
+          <p
+            className={`mt-6 max-w-2xl text-lg leading-relaxed text-white/85 canvas:mt-3.5 canvas:max-w-[640px] canvas:text-[22px] canvas:leading-normal ${styles.enter}`}
+            style={delay(400)}
+          >
+            <TourCopy text={hero.intro} audience={audience} />
+          </p>
+        )}
+        {hero.facts.length > 0 && (
+          <dl className={`mt-12 grid grid-cols-2 gap-3 canvas:mt-[22px] canvas:flex canvas:gap-4 ${paused}`}>
+            {hero.facts.map((fact, i) => {
+              const picture = factPicture(fact);
+              const cores = Number.parseInt(fact.value.replace(/,/g, ""), 10);
+              return (
+                <div
+                  key={fact.label}
+                  className={`grid content-start rounded-2xl border border-white/15 bg-white/[0.08] px-5 py-4 backdrop-blur-sm canvas:grid-cols-[auto_auto] canvas:items-center canvas:gap-x-[18px] canvas:py-3 ${styles.enter}`}
+                  style={stagger(i, 550)}
+                >
+                  <dt className="row-start-2 mt-1 text-balance text-sm font-medium text-white/75 canvas:mt-0.5 canvas:max-w-[130px] canvas:text-[14px] canvas:leading-snug">
+                    {fact.label}
+                  </dt>
+                  {/* No count-up here: the opening slide must not wait for JavaScript to show its numbers. */}
+                  <dd className="contents">
+                    <span className="row-start-1 text-3xl font-black tracking-tight canvas:text-[36px] canvas:leading-tight">{fact.value}</span>
+                    {picture && (
+                      <span className="hidden canvas:col-start-2 canvas:row-span-2 canvas:row-start-1 canvas:block" aria-hidden="true">
+                        {picture === "cores" && Number.isFinite(cores) ? <Cores count={cores} /> : picture === "storage" ? <StorageGauge /> : null}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        )}
+      </DarkSlide>
+    </Opening>
   );
 }

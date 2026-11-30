@@ -1,0 +1,551 @@
+/*
+ * The tour's opening (opening.tsx): the server room, the word typed at the
+ * monitor, and the camera's move into the screen, where the welcome slide is.
+ * Canvas pixels: the room is drawn at 1280 x 720 in the middle of the canvas
+ * (Present mode adds --bleed-x and --bleed-y round it on a screen that isn't
+ * 16:9). The monitor's screen is at (524, 164), 512 x 288: the welcome shrunk
+ * to 0.4, and the camera's 2.5x zoom brings it back to full size.
+ *
+ * The phase is the root's data-phase, set by the opening's script; without one
+ * (phones, reduced motion, no JavaScript) the welcome shows as it always has.
+ * Motion is on transform and opacity only.
+ */
+
+.root {
+  --mono: var(--font-geist-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  --zoom-ease: cubic-bezier(0.7, 0, 0.25, 1);
+  --teal: #12ca99;
+  --orange: #ff8601;
+  --mint: #9ff0d8;
+  --sky: #5aaef0;
+  position: relative;
+}
+
+.cam {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .root,
+  .shot {
+    position: absolute;
+    inset: 0;
+  }
+
+  .cam {
+    position: absolute;
+    left: var(--bleed-x, 0px);
+    top: var(--bleed-y, 0px);
+    width: 1280px;
+    height: 720px;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  .root[data-phase]:not([data-phase="done"]) .cam {
+    display: block;
+  }
+
+  /* Until the camera moves in, the welcome is the monitor's screen: shrunk, clipped to its
+     1280 x 720 middle, and hidden until the tour "loads". */
+  .root:is([data-phase="off"], [data-phase="boot"], [data-phase="type"], [data-phase="enter"], [data-phase="loaded"]) .shot {
+    transform-origin: var(--bleed-x, 0px) var(--bleed-y, 0px);
+    transform: translate(524px, 164px) scale(0.4);
+    clip-path: inset(var(--bleed-y, 0px) var(--bleed-x, 0px) round 8px);
+  }
+
+  .root:is([data-phase="off"], [data-phase="boot"], [data-phase="type"], [data-phase="enter"]) .shot {
+    opacity: 0;
+  }
+
+  .root[data-phase="loaded"] .shot {
+    transition: opacity 0.5s ease;
+  }
+
+  /* The camera's move: the room grows 2.5x round the screen while the welcome grows back to
+     full size. Both lists have the same functions, so they stay locked together. */
+  .root[data-phase="zoom"] .cam {
+    transform: translate(-1310px, -410px) scale(2.5);
+    transition: transform 1.45s var(--zoom-ease);
+  }
+
+  .root[data-phase="zoom"] .shot {
+    transform-origin: var(--bleed-x, 0px) var(--bleed-y, 0px);
+    transform: translate(0px, 0px) scale(1);
+    clip-path: inset(0px 0px round 0px);
+    transition:
+      transform 1.45s var(--zoom-ease),
+      clip-path 1.45s var(--zoom-ease);
+  }
+
+  /* If the page's script never starts the opening, the welcome shows anyway. */
+  .root[data-phase="off"] .cam {
+    animation: opening-gone 0s 6s forwards;
+  }
+
+  .root[data-phase="off"] .shot {
+    animation: opening-shown 0s 6s forwards;
+  }
+}
+
+@keyframes opening-gone {
+  to {
+    visibility: hidden;
+  }
+}
+
+@keyframes opening-shown {
+  to {
+    transform: none;
+    clip-path: none;
+    opacity: 1;
+  }
+}
+
+/* ---- The room ------------------------------------------------------------ */
+
+.room {
+  position: absolute;
+  inset: calc(-1 * var(--bleed-y, 0px)) calc(-1 * var(--bleed-x, 0px));
+  background:
+    radial-gradient(620px 420px at 22% 34%, rgb(94 32 94 / 0.42), transparent 70%),
+    radial-gradient(900px 520px at 62% 38%, rgb(42 119 151 / 0.26), transparent 62%),
+    linear-gradient(180deg, #0d1030 0%, #12163a 62%, #0a0c22 100%);
+}
+
+.grid {
+  position: absolute;
+  inset: 0 0 160px;
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at 55% 40%, #000 25%, transparent 72%);
+}
+
+.glow {
+  position: absolute;
+  left: 380px;
+  top: 10px;
+  width: 800px;
+  height: 580px;
+  background: radial-gradient(closest-side, rgb(90 174 240 / 0.3), rgb(18 202 153 / 0.1) 55%, transparent);
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.root:not([data-phase="off"]) .glow {
+  opacity: 1;
+}
+
+.dim {
+  position: absolute;
+  inset: calc(-1 * var(--bleed-y, 0px)) calc(-1 * var(--bleed-x, 0px));
+  background: #04050f;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.root[data-phase="off"] .dim {
+  opacity: 0.5;
+}
+
+/* The rack: the HPC cluster's four compute nodes and its storage server. */
+.rack {
+  position: absolute;
+  left: 170px;
+  top: 150px;
+  width: 240px;
+  padding: 14px 14px 0;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(90deg, #161a3e, #20265a 50%, #161a3e);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    inset 0 0 0 7px #11142f,
+    0 30px 70px -20px rgb(0 0 0 / 0.8);
+}
+
+.cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+  margin-bottom: 6px;
+  padding: 0 6px;
+  font: 700 14px var(--mono);
+  color: rgb(255 255 255 / 0.55);
+}
+
+.unit {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+  padding: 0 10px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #2a3170, #1f2559);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.u1 {
+  height: 24px;
+}
+
+.u2 {
+  height: 46px;
+}
+
+.u4 {
+  height: 104px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+}
+
+.label {
+  font: 600 14px var(--mono);
+  color: rgb(255 255 255 / 0.62);
+  white-space: nowrap;
+}
+
+.vents {
+  flex: 1;
+  height: 18px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.38) 0 3px, transparent 3px 6px);
+  opacity: 0.75;
+}
+
+.ports {
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.bays {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.bays b {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 30px;
+  padding-bottom: 4px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #151a42, #232a63);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+.plinth {
+  height: 22px;
+  margin: 0 -14px;
+  background: #0d1028;
+}
+
+.led {
+  display: block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 6px var(--teal);
+}
+
+.orange {
+  background: var(--orange);
+  box-shadow: 0 0 6px var(--orange);
+}
+
+.desk {
+  position: absolute;
+  left: calc(-1 * var(--bleed-x, 0px));
+  right: calc(-1 * var(--bleed-x, 0px));
+  top: 556px;
+  bottom: calc(-1 * var(--bleed-y, 0px));
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  background: linear-gradient(180deg, #232a5e 0, #1a1f49 6px, #12163a 40%, #0a0c22);
+}
+
+/* ---- The monitor --------------------------------------------------------- */
+
+.monitor {
+  position: absolute;
+  left: 510px;
+  top: 150px;
+  width: 540px;
+  height: 406px;
+}
+
+.bezel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 540px;
+  height: 316px;
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(#0e1130, #090b20);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 40px 80px -30px rgb(0 0 0 / 0.9);
+}
+
+.screen {
+  position: relative;
+  width: 512px;
+  height: 288px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #0b0e26;
+  transition: background-color 0.6s ease;
+}
+
+.root[data-phase="off"] .screen {
+  background: #03040b;
+}
+
+.glass {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, rgb(255 255 255 / 0.08), transparent 38%);
+}
+
+.root[data-phase="zoom"] .glass {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.power {
+  position: absolute;
+  left: 268px;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 6px var(--teal);
+}
+
+.root[data-phase="off"] .power {
+  background: var(--orange);
+  box-shadow: 0 0 6px var(--orange);
+}
+
+.neck {
+  position: absolute;
+  left: 245px;
+  top: 316px;
+  width: 50px;
+  height: 80px;
+  background: linear-gradient(90deg, #151936, #2a3068, #151936);
+}
+
+.base {
+  position: absolute;
+  left: 170px;
+  top: 394px;
+  width: 200px;
+  height: 12px;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(#2d3470, #1b2050);
+}
+
+.keyboard {
+  position: absolute;
+  left: 615px;
+  top: 592px;
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 4px;
+  width: 330px;
+  height: 96px;
+  padding: 8px;
+  border-radius: 10px;
+  background: linear-gradient(#20265a, #181c45);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 16px 30px -10px rgb(0 0 0 / 0.8);
+  transform: perspective(520px) rotateX(48deg);
+  transform-origin: 50% 0;
+}
+
+.key {
+  border-radius: 3px;
+  background: #2c336f;
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.35);
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.key[data-hit] {
+  background: var(--teal);
+  box-shadow: 0 0 12px var(--teal);
+  transition: none;
+}
+
+.space {
+  grid-column: 4 / span 7;
+}
+
+/* ---- What the screen shows ------------------------------------------------ */
+
+.boot {
+  position: absolute;
+  inset: 0;
+  padding: 22px 26px;
+  font: 500 14px/1.75 var(--mono);
+  color: rgb(255 255 255 / 0.82);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.root[data-phase="boot"] .boot {
+  opacity: 1;
+}
+
+.line {
+  white-space: pre;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.line[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+.head {
+  margin-bottom: 6px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ok {
+  color: var(--teal);
+}
+
+.prompt {
+  position: absolute;
+  inset: 0;
+  padding: 66px 38px;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.root:is([data-phase="type"], [data-phase="enter"], [data-phase="loaded"], [data-phase="zoom"]) .prompt {
+  opacity: 1;
+}
+
+.ps1 {
+  font: 500 16px var(--mono);
+  color: #8b91c4;
+}
+
+.ps1 span {
+  color: var(--sky);
+}
+
+.cmd {
+  margin-top: 8px;
+  font: 700 40px/1.2 var(--mono);
+  color: #fff;
+  white-space: nowrap;
+}
+
+.chev {
+  color: var(--teal);
+}
+
+.caret {
+  display: inline-block;
+  width: 20px;
+  height: 40px;
+  margin-left: 4px;
+  vertical-align: -6px;
+  background: var(--teal);
+}
+
+.root:is([data-phase="enter"], [data-phase="loaded"], [data-phase="zoom"]) .typed {
+  background: linear-gradient(90deg, var(--mint), var(--sky));
+  background-clip: text;
+  color: transparent;
+}
+
+.out {
+  margin-top: 18px;
+  font: 500 15px var(--mono);
+  color: rgb(255 255 255 / 0.72);
+  opacity: 0;
+}
+
+.bar {
+  display: block;
+  width: 260px;
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.12);
+}
+
+.bar i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal), var(--sky));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.root:is([data-phase="enter"], [data-phase="loaded"], [data-phase="zoom"]) .out {
+  opacity: 1;
+}
+
+.root:is([data-phase="enter"], [data-phase="loaded"], [data-phase="zoom"]) .bar i {
+  transform: scaleX(1);
+  transition: transform 0.7s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .led {
+    animation: opening-blink var(--t, 1.6s) linear infinite var(--d, 0s);
+  }
+
+  /* Enter: the cluster gets to work. */
+  .root[data-phase="enter"] .led {
+    animation-duration: 0.14s;
+  }
+
+  .caret {
+    animation: opening-caret 1s steps(1) infinite;
+  }
+}
+
+@keyframes opening-blink {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  61%,
+  100% {
+    opacity: 0.22;
+  }
+}
+
+@keyframes opening-caret {
+  50% {
+    opacity: 0;
+  }
+}

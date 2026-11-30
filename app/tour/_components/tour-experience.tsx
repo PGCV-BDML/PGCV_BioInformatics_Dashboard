@@ -17,6 +17,7 @@ import type { TourCovidStats } from "@/lib/tour-stats";
 import type { TourPhyloSummary } from "@/lib/tour-phylo";
 import type { TourVirusSummary } from "@/lib/tour-virus";
 import { HelixProgress } from "./helix-progress";
+import { InlineScript } from "./inline-script";
 import { JOURNEY_SCENE_MS } from "./sample-journey";
 import { rewindReveal, watchReveal, type RevealState } from "./use-reveal";
 import { deckScaleScript, useDeckScale } from "./deck-scale";
@@ -82,20 +83,6 @@ export function tourSlides(
   if (content.videos.items.length) slides.push({ id: "videos", nav: "Videos", spec: { kind: "videos" } });
   slides.push({ id: "contact", nav: "Contact", spec: { kind: "contact" } });
   return slides;
-}
-
-/**
- * Runs as the page is parsed (it sets the slides' scale before the first
- * paint); React leaves it alone afterwards, so on the client it is inert text.
- */
-function InlineScript({ html }: { html: string }) {
-  return (
-    <script
-      type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
-      suppressHydrationWarning
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  );
 }
 
 const TOUR_MAIN_ID = "tour-main";
@@ -232,6 +219,8 @@ export function TourExperience({
   // The step reached on a slide with steps; any other slide is at its first.
   const [slideStep, setSlideStep] = useState({ index: 0, step: 0 });
   const [autoAdvance, setAutoAdvance] = useState(false);
+  // Counts the welcome's opening replays: Present mode starting on it, auto-advance coming back round.
+  const [openingRun, setOpeningRun] = useState(0);
   // In Present mode the controls and the cursor fade after a few still seconds, as in the decks.
   const [idle, setIdle] = useState(false);
   // Opt-in, remembered per browser. Its button only renders in Present mode,
@@ -287,6 +276,8 @@ export function TourExperience({
     setIdle(false);
     // Visual is for a screen nobody presents from, so it plays by itself.
     setAutoAdvance(audience === "visual");
+    // The room sees the opening, not just the presenter's own screen before it.
+    if (current === 0) setOpeningRun((n) => n + 1);
     document.documentElement.requestFullscreen?.().catch(() => {
       // Fullscreen refused (iframe, iOS) — presentation layout still applies.
     });
@@ -401,7 +392,11 @@ export function TourExperience({
     const arm = () => {
       timer = window.setTimeout(() => {
         if (document.hidden || document.activeElement?.matches("iframe, video")) arm();
-        else goTo(current + 1 >= sectionIds.length ? 0 : current + 1);
+        else if (current + 1 >= sectionIds.length) {
+          // Back to the start: the lobby screen plays the opening again.
+          setOpeningRun((n) => n + 1);
+          goTo(0);
+        } else goTo(current + 1);
       }, currentSlideMs);
     };
     arm();
@@ -451,7 +446,7 @@ export function TourExperience({
     const props = { content, audience, meta };
     switch (spec.kind) {
       case "welcome":
-        return <WelcomeSlide content={content} audience={audience} />;
+        return <WelcomeSlide content={content} audience={audience} opening={openingRun} />;
       case "intro":
         return <IntroSlide audience={audience} meta={meta} />;
       case "journey":

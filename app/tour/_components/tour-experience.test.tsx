@@ -63,7 +63,7 @@ describe("TourExperience", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Visual" }));
     expect(screen.getByRole("radio", { name: "Visual" })).toHaveAttribute("aria-checked", "true");
     expect(screen.queryByText("General intro")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: content.hero.title })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: content.hero.title.replaceAll("**", "") })).toBeInTheDocument();
     // "What is bioinformatics?" becomes a picture sum.
     expect(
       screen.getByRole("img", { name: "Biology plus Computer science plus Statistics make bioinformatics." }),
