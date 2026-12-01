@@ -94,6 +94,62 @@ export function LightSlide({
   );
 }
 
+/**
+ * A full-window slide, for a page that needs the whole screen (the lab map).
+ * On the canvas the main element fills the window from edge to edge, between
+ * the window bar (which shows the slide's command) and the status line; the
+ * eyebrow, title and intro are kept for screen readers only. On phones it is
+ * a light slide: the header stacked above the main element.
+ *
+ * `background` shows wherever the main element doesn't cover, e.g. while a
+ * framed page loads, so it should match that page.
+ */
+export function FullWindowSlide({
+  meta,
+  eyebrow,
+  title,
+  intro,
+  background,
+  children,
+}: {
+  meta: SlideMeta;
+  eyebrow: ReactNode;
+  title: ReactNode;
+  intro?: ReactNode;
+  background: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.full} style={{ "--screen": background } as CSSProperties} data-slide-frame="full">
+      <span className={styles.topline} aria-hidden="true" />
+      <WindowBar meta={meta} tone="dark" command={meta.command} />
+      <span className={styles.dots} aria-hidden="true" />
+      <div className={styles.fullHead}>
+        <p className={styles.eyebrow}>
+          {meta.command ? (
+            <PromptEyebrow command={meta.command} />
+          ) : (
+            <>
+              <span className={styles.ebar} aria-hidden="true" />
+              {eyebrow}
+            </>
+          )}
+        </p>
+        <h2 className={`${styles.title} ${motion.enter}`} style={delay(80)}>
+          {title}
+        </h2>
+        {intro && (
+          <p className={`${styles.intro} ${motion.enter}`} style={delay(160)}>
+            {intro}
+          </p>
+        )}
+      </div>
+      <div className={styles.screen}>{children}</div>
+      <StatusLine meta={meta} tone="dark" />
+    </div>
+  );
+}
+
 /** The slide's source above the status line, which takes the footer's place on the canvas. */
 function SlideFoot({ meta, source }: { meta: SlideMeta; source?: ReactNode }) {
   return (

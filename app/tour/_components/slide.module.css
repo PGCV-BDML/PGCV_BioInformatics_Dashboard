@@ -171,6 +171,25 @@
   margin: 0 auto;
 }
 
+/* Full-window slides (the lab map): on phones, a light slide. */
+.full {
+  position: relative;
+  overflow: hidden;
+  background: var(--page);
+  padding: 64px 16px 48px;
+}
+
+.fullHead,
+.screen {
+  position: relative;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.screen {
+  margin-top: 32px;
+}
+
 /* ===== The canvas, from 768px up ========================================== */
 
 @media (width >= 48rem) {
@@ -341,6 +360,38 @@
   .darkInner {
     position: absolute;
     inset: var(--m-top) var(--m-side) var(--m-bottom);
+    max-width: none;
+    margin: 0;
+  }
+
+  /* A full-window slide's main element is the whole window: no margins, and
+     the header only for screen readers. 34px and 40px are the window bar and
+     the status line (screen-chrome.module.css). In Present mode it reaches
+     the screen's edges with the bleed. */
+  .full {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    background: var(--screen, var(--night));
+  }
+
+  .full .dots {
+    display: none;
+  }
+
+  .fullHead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 34px 0 40px;
     max-width: none;
     margin: 0;
   }
