@@ -15,7 +15,7 @@ import { stagger, type SlideProps } from "./shared";
 export function TeamSlide({ content, audience, meta }: SlideProps) {
   const { team } = content;
   return (
-    <LightSlide meta={meta} eyebrow="The people" title={team.title} source="Staff posters: PGC Visayas">
+    <LightSlide meta={meta} eyebrow="The people" title={team.title}>
       <ul className="flex flex-wrap justify-center gap-4 canvas:mx-auto canvas:w-[714px] canvas:gap-3.5">
         {team.members.map((member, i) => {
           const src = tourAssetUrl(member.image);

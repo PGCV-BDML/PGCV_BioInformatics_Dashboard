@@ -163,11 +163,11 @@ export function WelcomeSlide({
           className={`mt-5 max-w-3xl text-4xl font-black leading-[1.08] tracking-tight text-balance canvas:mt-4 canvas:max-w-[660px] canvas:text-[58px] canvas:leading-[1.05] ${styles.enter}`}
           style={delay(250)}
         >
-          {/* The lead-in ("Welcome to the") in Quicksand, over the lab's name in plain white. */}
+          {/* The lead-in ("Welcome to the") in Quicksand capitals, over the lab's name in plain white. */}
           <HighlightedTitle
             text={hero.title}
             gradient={false}
-            leadClassName="mb-1 font-quicksand text-xl font-semibold tracking-normal text-white/85 canvas:mb-1.5 canvas:text-[26px] canvas:leading-tight"
+            leadClassName="mb-1 font-quicksand text-xl font-semibold uppercase tracking-[0.08em] text-white/85 canvas:mb-1.5 canvas:text-[26px] canvas:leading-tight"
           />
         </h1>
         {hero.byline && (
@@ -180,7 +180,7 @@ export function WelcomeSlide({
         )}
         {audience !== "visual" && (
           <p
-            className={`mt-6 max-w-2xl text-lg leading-relaxed text-white/85 canvas:mt-3.5 canvas:max-w-[640px] canvas:text-[22px] canvas:leading-normal ${styles.enter}`}
+            className={`mt-6 max-w-2xl font-quicksand text-lg font-medium leading-relaxed text-white/85 canvas:mt-3.5 canvas:max-w-[640px] canvas:text-[22px] canvas:leading-normal ${styles.enter}`}
             style={delay(400)}
           >
             <TourCopy text={hero.intro} audience={audience} />

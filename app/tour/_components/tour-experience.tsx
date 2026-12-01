@@ -12,7 +12,6 @@ import {
   type TourProject,
 } from "@/lib/tour";
 import { JOURNEY_STEPS } from "@/lib/tour-journey";
-import { SHOWCASE_COPY, type ShowcaseCopy } from "@/lib/tour-showcase";
 import type { TourCovidStats } from "@/lib/tour-stats";
 import type { TourPhyloSummary } from "@/lib/tour-phylo";
 import type { TourVirusSummary } from "@/lib/tour-virus";
@@ -45,11 +44,10 @@ import { WelcomeSlide } from "./slides/welcome-slide";
 import slideStyles from "./slide.module.css";
 import styles from "./tour-motion.module.css";
 
-/** What a slide shows. Sample results take one slide per service; each project, one slide. */
+/** What a slide shows. Each project takes a slide of its own. */
 type SlideSpec =
-  | { kind: "welcome" | "intro" | "journey" | "services" | "trainings" | "lab-map" | "infrastructure" }
+  | { kind: "welcome" | "intro" | "journey" | "services" | "results" | "trainings" | "lab-map" | "infrastructure" }
   | { kind: "covid" | "variant-tree" | "virus" | "agenda" | "team" | "videos" | "contact" }
-  | { kind: "results"; item: ShowcaseCopy }
   | { kind: "project"; project: TourProject };
 
 /**
@@ -70,7 +68,7 @@ function slideRole(spec: SlideSpec): { part: TourPartNumber; command: string } {
     case "services":
       return { part: 1, command: "ls services/" };
     case "results":
-      return { part: 1, command: `ls results/${spec.item.id}/` };
+      return { part: 1, command: "ls results/" };
     case "trainings":
       return { part: 2, command: "ls trainings/" };
     case "lab-map":
@@ -106,8 +104,7 @@ export function tourSlides(
     { id: "intro", nav: "Bioinformatics", spec: { kind: "intro" } },
     { id: "sample-to-sequence", nav: "Sample to sequence", spec: { kind: "journey" } },
     { id: "services", nav: "Services", spec: { kind: "services" } },
-    // One slide per service's results, as in the deck.
-    ...SHOWCASE_COPY.map((item) => ({ id: `results-${item.id}`, nav: `Results: ${item.service}`, spec: { kind: "results" as const, item } })),
+    { id: "results", nav: "Sample results", spec: { kind: "results" } },
   ];
   // Training is the one service the sample results can't show, so it follows them.
   if (content.trainings.items.length) slides.push({ id: "trainings", nav: "Trainings", spec: { kind: "trainings" } });
@@ -300,13 +297,12 @@ export function TourExperience({
     [content, phylo, virus, labMap],
   );
   const sectionIds = useMemo(() => slides.map((slide) => slide.id), [slides]);
-  // Each part's slides by name, for its curtain; the sample results count once.
+  // Each part's slides by name, for its curtain.
   const partSlides = useMemo(() => {
     const names = new Map<number, string[]>();
     for (const slide of slides) {
-      const name = slide.spec.kind === "results" ? "Sample results" : slide.nav;
       const list = names.get(slide.part) ?? [];
-      if (!list.includes(name)) list.push(name);
+      if (!list.includes(slide.nav)) list.push(slide.nav);
       names.set(slide.part, list);
     }
     return names;
@@ -559,7 +555,7 @@ export function TourExperience({
       case "services":
         return <ServicesSlide {...props} />;
       case "results":
-        return <ResultsSlide item={spec.item} audience={audience} meta={meta} />;
+        return <ResultsSlide {...props} />;
       case "trainings":
         return <TrainingsSlide {...props} />;
       case "lab-map":
