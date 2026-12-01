@@ -235,6 +235,11 @@ describe("TourExperience", () => {
     const frame = screen.getByTitle("Explore the lab");
     expect(frame).toHaveAttribute("src", "/api/tour/lab-map");
     expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+    // The map gets the slide's whole window; the title stays, for screen readers on the canvas.
+    const slide = document.getElementById("lab-map")!;
+    expect(slide.querySelector("[data-slide-frame=full]")).toContainElement(frame);
+    expect(slide.querySelector("h2")).toHaveTextContent("Explore the lab");
+    expect(slide).toHaveTextContent("cd lab/ && ls");
     unmount();
 
     render(<TourExperience content={{ ...content, labMap }} stats={null} labMap={false} />);
