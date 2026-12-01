@@ -1,13 +1,9 @@
 /**
- * Small report-style figures for the "sample results" slide, one pair per
- * service. All data comes from lib/tour-showcase.ts and is made up.
+ * Small report-style figures for the "sample results" slide, one per service.
+ * All data comes from lib/tour-showcase.ts and is made up.
  */
 import {
-  BARCODE_QUERY,
   BARCODE_TREE,
-  BLAST_HITS,
-  DEG_HEATMAP,
-  DEG_SAMPLES,
   FC_CUTOFF,
   GENOME_MAP,
   META_SAMPLES,
@@ -17,28 +13,18 @@ import {
   type ShowcaseId,
   type TreeNode,
 } from "@/lib/tour-showcase";
-import { BRAND, CARD, LOGO } from "./brand";
+import { BRAND, LOGO } from "./brand";
 
 const INK = "#333333";
 const MUTED = "#5b6770";
 const RULE = "#8a8f99";
 const GRID = "#eceaf1";
 
-/** Linear blend through a list of #rrggbb stops, t in [0, 1]. */
-function blend(stops: string[], t: number): string {
-  const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
-  const i = Math.min(stops.length - 2, Math.floor(x));
-  const f = x - i;
-  const rgb = (hex: string) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
-  const a = rgb(stops[i] ?? "#000000");
-  const b = rgb(stops[i + 1] ?? "#000000");
-  return `rgb(${a.map((v, k) => Math.round(v + ((b[k] ?? v) - v) * f)).join(",")})`;
-}
-
 /**
- * On the canvas a figure fills its half of the slide (about 506 x 299), so its
- * text is drawn at a size that shows at 14px or more there: 11 in most, bigger
- * in the figures that are taller than they are wide.
+ * On the canvas a figure fills what its card leaves beside the service's name
+ * (about 300 x 180), so its labels show under the decks' 14px: the figures
+ * are pictures of what a report holds, and the card's own words, at full
+ * size, say what each one is.
  */
 function Figure({
   label,
@@ -61,14 +47,6 @@ function Figure({
     >
       {children}
     </svg>
-  );
-}
-
-function FigureTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mb-2 text-xs font-semibold text-[#2b3278] canvas:font-quicksand canvas:text-[14px] canvas:font-bold canvas:uppercase canvas:tracking-[0.14em] canvas:text-[#5b6770]">
-      {children}
-    </p>
   );
 }
 
@@ -141,41 +119,6 @@ function BarcodeTree() {
   );
 }
 
-function BlastTable() {
-  const [top] = BLAST_HITS;
-  return (
-    <div>
-      <p className="mb-2 text-[11px] text-[#5b6770] canvas:text-[14px]">
-        Query {BARCODE_QUERY.id} · {BARCODE_QUERY.marker} · {BARCODE_QUERY.length} bp
-      </p>
-      <table className="w-full table-fixed border-collapse text-xs canvas:text-[15px]">
-        <thead>
-          <tr className="border-b border-[#2b3278]/10 text-left text-[#5b6770]">
-            <th className="w-[44%] py-1 pr-1 font-semibold">Hit</th>
-            <th className="py-1 pr-1 font-semibold">Identity</th>
-            <th className="py-1 pr-1 font-semibold">Cover</th>
-            <th className="py-1 font-semibold">E-value</th>
-          </tr>
-        </thead>
-        <tbody>
-          {BLAST_HITS.map((hit, i) => (
-            <tr key={hit.species} className={`border-b border-[#2b3278]/5 ${i === 0 ? "bg-[#12ca99]/10" : ""}`}>
-              <td className={`truncate py-1.5 pr-1 italic ${i === 0 ? "font-semibold text-[#0a7558]" : ""}`}>{hit.species}</td>
-              <td className="py-1.5 pr-1 tabular-nums">{hit.identity.toFixed(1)}%</td>
-              <td className="py-1.5 pr-1 tabular-nums">{hit.cover}%</td>
-              <td className="py-1.5 tabular-nums">{hit.evalue}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-3 text-xs text-[#0a7558] canvas:text-[14px]">
-        <span className="font-semibold">Best match:</span> <span className="italic">{top?.species}</span> (yellowfin tuna),{" "}
-        {top?.identity}% identity
-      </p>
-    </div>
-  );
-}
-
 // --- Sequence assembly ---------------------------------------------------------------
 
 const COG_COLORS = [BRAND.navy, BRAND.deepTeal, BRAND.teal, "#6cc4e6", BRAND.purple];
@@ -244,38 +187,6 @@ function GenomeRing() {
         GC {gc}%
       </text>
     </Figure>
-  );
-}
-
-const GENOME_LEGEND = [
-  [BRAND.navy, "Genes, outer = forward"],
-  [LOGO.red, "rRNA operons"],
-  [LOGO.orange, "tRNA genes"],
-  [BRAND.deepTeal, "GC content"],
-  [BRAND.teal, "GC skew +"],
-  [BRAND.purple, "GC skew −"],
-] as const;
-
-function AssemblyStats() {
-  return (
-    <div>
-      <dl className="grid grid-cols-2 gap-2">
-        {GENOME_MAP.stats.map((stat) => (
-          <div key={stat.label} className="flex flex-col-reverse rounded-lg bg-[#f7f6fa] px-3 py-2">
-            <dt className="text-[11px] text-[#5b6770] canvas:text-[14px]">{stat.label}</dt>
-            <dd className="text-sm font-bold text-[#2b3278] canvas:text-[18px]">{stat.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-[#5b6770] canvas:text-[14px]">
-        {GENOME_LEGEND.map(([color, label]) => (
-          <li key={label} className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color }} aria-hidden="true" />
-            {label}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
@@ -352,61 +263,6 @@ function TaxaBars() {
   );
 }
 
-const ABUNDANCE_STOPS = ["#f4f6fb", "#6cc4e6", BRAND.deepTeal, "#1c2152"];
-const HABITAT_COLORS: Record<string, string> = { Reef: BRAND.teal, Mangrove: BRAND.purple };
-
-function AbundanceHeatmap() {
-  const lo = Math.log10(0.5);
-  const hi = Math.log10(30);
-  const shade = (pct: number) => blend(ABUNDANCE_STOPS, (Math.log10(Math.max(pct, 0.3)) - lo) / (hi - lo));
-  const reefMinusMangrove = (i: number) =>
-    META_SAMPLES.reduce((sum, s) => sum + (s.habitat === "Reef" ? 1 : -1) * (s.abundance[i] ?? 0), 0);
-  const rows = META_TAXA.map((name, i) => ({ name, i }))
-    .filter((r) => r.name !== "Other")
-    .sort((a, b) => reefMinusMangrove(b.i) - reefMinusMangrove(a.i));
-  const x0 = 118;
-  const cw = 30;
-  const ch = 16;
-  const y0 = 34;
-  const keyY = y0 + rows.length * ch + 12;
-  return (
-    <Figure label="Heatmap of genus abundance, reef genera on top and mangrove genera below" viewBox={`0 0 320 ${keyY + 14}`}>
-      {META_SAMPLES.map((s, j) => (
-        <g key={s.id}>
-          <rect x={x0 + j * cw} y={4} width={cw - 2} height={6} fill={HABITAT_COLORS[s.habitat]} />
-          <text x={x0 + j * cw + cw / 2} y={26} textAnchor="middle" fill={MUTED}>
-            {s.id}
-          </text>
-        </g>
-      ))}
-      {rows.map((r, k) => (
-        <g key={r.name}>
-          <text x={x0 - 6} y={y0 + k * ch + ch / 2 + 3} textAnchor="end" fill={INK} fontStyle="italic">
-            {r.name}
-          </text>
-          {META_SAMPLES.map((s, j) => {
-            const pct = s.abundance[r.i] ?? 0;
-            return (
-              <rect key={s.id} x={x0 + j * cw} y={y0 + k * ch} width={cw - 2} height={ch - 2} fill={shade(pct)}>
-                <title>{`${r.name}, ${s.id}: ${pct.toFixed(1)}%`}</title>
-              </rect>
-            );
-          })}
-        </g>
-      ))}
-      {Array.from({ length: 6 }, (_, k) => (
-        <rect key={k} x={x0 + k * 20} y={keyY} width={20} height={8} fill={blend(ABUNDANCE_STOPS, k / 5)} />
-      ))}
-      <text x={x0 - 6} y={keyY + 8} textAnchor="end" fill={MUTED}>
-        0.5%
-      </text>
-      <text x={x0 + 126} y={keyY + 8} fill={MUTED}>
-        30%
-      </text>
-    </Figure>
-  );
-}
-
 // --- Transcriptomics --------------------------------------------------------------------
 
 const CHANGE_COLORS = { up: LOGO.red, down: LOGO.blue, none: "#c9ccd6" };
@@ -474,76 +330,20 @@ function Volcano() {
   );
 }
 
-const Z_STOPS = [LOGO.blue, "#ffffff", LOGO.red];
+// --- One figure per service ---------------------------------------------------------------
 
-function DegHeatmap() {
-  const x0 = 96;
-  const cw = 32;
-  // Rows tall enough for 13-unit labels, which show at 14px on the canvas.
-  const ch = 13.5;
-  const y0 = 34;
-  const keyY = y0 + DEG_HEATMAP.length * ch + 12;
-  return (
-    <Figure label="Heatmap of the top differentially expressed genes, control versus treated" viewBox={`0 0 320 ${keyY + 14}`} fontSize={13}>
-      <rect x={x0} y={4} width={cw * 3 - 2} height={6} fill="#9aa0ab" />
-      <rect x={x0 + cw * 3} y={4} width={cw * 3 - 2} height={6} fill={BRAND.navy} />
-      <text x={x0 + cw * 1.5} y={26} textAnchor="middle" fill={MUTED}>
-        Control
-      </text>
-      <text x={x0 + cw * 4.5} y={26} textAnchor="middle" fill={MUTED}>
-        Treated
-      </text>
-      {DEG_HEATMAP.map((row, i) => (
-        <g key={row.gene}>
-          <text x={x0 - 6} y={y0 + i * ch + ch / 2 + 4.5} textAnchor="end" fontStyle="italic" fill={INK}>
-            {row.gene}
-          </text>
-          {row.z.map((z, j) => (
-            <rect key={j} x={x0 + j * cw} y={y0 + i * ch} width={cw - 2} height={ch - 1.5} fill={blend(Z_STOPS, (z + 2) / 4)}>
-              <title>{`${row.gene}, ${DEG_SAMPLES[j]}: z = ${z}`}</title>
-            </rect>
-          ))}
-        </g>
-      ))}
-      {Array.from({ length: 7 }, (_, k) => (
-        <rect key={k} x={x0 + k * 18} y={keyY} width={18} height={8} fill={blend(Z_STOPS, k / 6)} />
-      ))}
-      <text x={x0 - 6} y={keyY + 8} textAnchor="end" fill={MUTED}>
-        −2
-      </text>
-      <text x={x0 + 132} y={keyY + 8} fill={MUTED}>
-        +2 z-score
-      </text>
-    </Figure>
-  );
-}
-
-// --- Per-service pairs ---------------------------------------------------------------------
-
-const FIGURES: Record<ShowcaseId, [string, React.ReactNode, string, React.ReactNode]> = {
-  barcoding: ["Phylogenetic tree (COI)", <BarcodeTree key="a" />, "BLAST top hits", <BlastTable key="b" />],
-  assembly: ["Circular genome map", <GenomeRing key="a" />, "Assembly and annotation", <AssemblyStats key="b" />],
-  metagenomics: ["Taxonomic composition", <TaxaBars key="a" />, "Relative abundance", <AbundanceHeatmap key="b" />],
-  transcriptomics: ["Volcano plot", <Volcano key="a" />, "Top differentially expressed genes", <DegHeatmap key="b" />],
+const FIGURES: Record<ShowcaseId, () => React.ReactNode> = {
+  barcoding: BarcodeTree,
+  assembly: GenomeRing,
+  metagenomics: TaxaBars,
+  transcriptomics: Volcano,
 };
 
-/** One figure in a card of its own, with its title above it. */
-function FigureCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className={`${CARD} flex flex-col p-5 canvas:min-h-0 canvas:px-[18px] canvas:pb-4 canvas:pt-3.5`}>
-      <FigureTitle>{title}</FigureTitle>
-      <div className="mx-auto w-full max-w-[400px] canvas:relative canvas:min-h-0 canvas:max-w-none canvas:flex-1">{children}</div>
-    </div>
-  );
-}
-
-/** A service's two report figures: stacked on a phone, side by side on the canvas. */
-export function ShowcaseFigures({ id }: { id: ShowcaseId }) {
-  const [titleA, figureA, titleB, figureB] = FIGURES[id];
-  return (
-    <div className="flex flex-col gap-5 canvas:grid canvas:h-full canvas:grid-cols-2 canvas:gap-6">
-      <FigureCard title={titleA}>{figureA}</FigureCard>
-      <FigureCard title={titleB}>{figureB}</FigureCard>
-    </div>
-  );
+/**
+ * A service's report figure. On a phone it sits in the page's flow; on the
+ * canvas it fills its box, which must be positioned and sized.
+ */
+export function ShowcaseFigure({ id }: { id: ShowcaseId }) {
+  const Figure = FIGURES[id];
+  return <Figure />;
 }

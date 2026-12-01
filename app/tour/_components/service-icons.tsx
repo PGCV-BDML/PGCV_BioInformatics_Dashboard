@@ -204,7 +204,8 @@ export function hasServiceIcon(id: string): boolean {
 /**
  * The service's icon tile. Services added to the content repo without a
  * drawn icon fall back to their two-letter code. `large` is the Visual
- * audience's size, where the icon stands in for the description.
+ * audience's size, where the icon stands in for the description; `small`
+ * labels a service's card on the sample results slide.
  */
 export function ServiceIcon({
   id,
@@ -212,22 +213,29 @@ export function ServiceIcon({
   color,
   delay = 0,
   large = false,
+  small = false,
 }: {
   id: string;
   code: string;
   color: string;
   delay?: number;
   large?: boolean;
+  small?: boolean;
 }) {
   const Icon = SERVICE_ICONS[id];
+  const size = large
+    ? "h-32 w-32 rounded-3xl [&_svg]:h-20 [&_svg]:w-20"
+    : small
+      ? "h-12 w-12 rounded-xl [&_svg]:h-8 [&_svg]:w-8"
+      : "h-16 w-16 rounded-2xl";
   return (
     <span
-      className={`flex items-center justify-center ${large ? "h-32 w-32 rounded-3xl [&_svg]:h-20 [&_svg]:w-20" : "h-16 w-16 rounded-2xl"}`}
+      className={`flex items-center justify-center ${size}`}
       style={{ color, backgroundColor: `${color}12`, boxShadow: `inset 0 0 0 1px ${color}26`, "--base": `${delay}ms` } as CSSProperties}
       aria-hidden="true"
       data-service-icon={Icon ? id : "fallback"}
     >
-      {Icon ? <Icon /> : <span className={`font-black ${large ? "text-4xl" : "text-lg"}`}>{code}</span>}
+      {Icon ? <Icon /> : <span className={`font-black ${large ? "text-4xl" : small ? "text-base" : "text-lg"}`}>{code}</span>}
     </span>
   );
 }

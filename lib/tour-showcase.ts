@@ -33,54 +33,36 @@ const round = (v: number, digits = 3) => Number(v.toFixed(digits));
 export const SHOWCASE_IDS = ["barcoding", "assembly", "metagenomics", "transcriptomics"] as const;
 export type ShowcaseId = (typeof SHOWCASE_IDS)[number];
 
-export type ShowcaseCopy = { id: ShowcaseId; service: string; title: TourText; caption: TourText };
-
-export const SHOWCASE_INTRO: TourText = {
-  general: "Every project ends with a report full of figures like these. Here is one example per service, drawn from sample data.",
-  students: "This is what our computers turn DNA into: trees, maps and charts. These examples use pretend data.",
-  technical: "Representative report figures for each service, rendered from synthetic data.",
-};
+/**
+ * A service's sample result: its name, the services slide's id for it (whose
+ * icon and colour the card takes) and the question its figure answers.
+ */
+export type ShowcaseCopy = { id: ShowcaseId; service: string; serviceId: string; title: TourText };
 
 export const SHOWCASE_COPY: ShowcaseCopy[] = [
   {
     id: "barcoding",
     service: "DNA barcoding",
+    serviceId: "dna-barcoding",
     title: { general: "Who is this specimen?", students: "What animal is this?", technical: "COI barcode identification" },
-    caption: {
-      general: "A short DNA barcode is matched against reference databases, then placed on a tree beside its closest relatives.",
-      students: "We read a short DNA “barcode” and compare it with known species, like matching a fingerprint.",
-      technical: "COI amplicon searched with BLASTn against reference libraries; a maximum-likelihood tree (1,000 bootstraps) confirms its placement.",
-    },
   },
   {
     id: "assembly",
     service: "Sequence assembly",
+    serviceId: "sequence-assembly",
     title: { general: "A complete genome, mapped", students: "Putting a genome together", technical: "De novo assembly and annotation" },
-    caption: {
-      general: "Sequencing reads are joined into one closed circular chromosome, then every gene is found and labelled.",
-      students: "Millions of short DNA pieces are joined like a puzzle into one complete circle, then every gene gets a label.",
-      technical: "Closed single-contig chromosome; rings show CDS by strand, rRNA and tRNA genes, GC content and GC skew.",
-    },
   },
   {
     id: "metagenomics",
     service: "Metagenomics",
+    serviceId: "metagenomics",
     title: { general: "Who lives in the water?", students: "Who lives in the water?", technical: "Shotgun metagenomic profiling" },
-    caption: {
-      general: "DNA from a whole sample reveals the microbes living in it, and how communities differ from site to site.",
-      students: "From a scoop of seawater we can find the tiny microbes living in it, and compare different places.",
-      technical: "Genus-level relative abundance across reef and mangrove sites; heatmap rows ordered by between-habitat difference.",
-    },
   },
   {
     id: "transcriptomics",
     service: "Transcriptomics",
+    serviceId: "transcriptomics",
     title: { general: "Which genes switched on?", students: "Which genes switched on?", technical: "Differential expression (RNA-seq)" },
-    caption: {
-      general: "RNA sequencing compares gene activity between conditions and flags the genes that changed the most.",
-      students: "We measure which genes are busy in a cell, and spot the ones that change when conditions change.",
-      technical: "Treated vs control, n = 3 each; |log2FC| > 1 and adjusted p < 0.05; heatmap shows row z-scores of top DEGs.",
-    },
   },
 ];
 
@@ -127,16 +109,6 @@ export const BARCODE_TREE: TreeNode = {
   ],
 };
 
-export type BlastHit = { species: string; identity: number; cover: number; evalue: string };
-
-export const BLAST_HITS: BlastHit[] = [
-  { species: "Thunnus albacares", identity: 99.8, cover: 100, evalue: "0.0" },
-  { species: "Thunnus obesus", identity: 98.1, cover: 100, evalue: "0.0" },
-  { species: "Thunnus tonggol", identity: 97.6, cover: 99, evalue: "0.0" },
-  { species: "Katsuwonus pelamis", identity: 91.2, cover: 98, evalue: "2e-148" },
-  { species: "Euthynnus affinis", identity: 90.4, cover: 98, evalue: "6e-141" },
-];
-
 // --- Sequence assembly ---------------------------------------------------------
 
 export type GenomeFeature = { start: number; end: number; category: number };
@@ -144,7 +116,6 @@ export type GenomeFeature = { start: number; end: number; category: number };
 export type GenomeMap = {
   length: number;
   gc: number;
-  stats: { label: string; value: string }[];
   forward: GenomeFeature[];
   reverse: GenomeFeature[];
   rrna: number[];
@@ -171,14 +142,6 @@ function makeGenome(): GenomeMap {
   return {
     length,
     gc: 51.3,
-    stats: [
-      { label: "Genome size", value: "4,213,880 bp" },
-      { label: "Contigs", value: "1 (circular)" },
-      { label: "Coding genes", value: "3,982" },
-      { label: "BUSCO complete", value: "99.2%" },
-      { label: "tRNA genes", value: "78" },
-      { label: "rRNA operons", value: "7" },
-    ],
     forward: strand(),
     reverse: strand(),
     rrna: Array.from({ length: 7 }, (_, i) => Math.round((0.03 + i * 0.13 + rand() * 0.04) * length)),
@@ -264,24 +227,3 @@ function makeVolcano(): VolcanoPoint[] {
 }
 
 export const VOLCANO = makeVolcano();
-
-export const DEG_SAMPLES = ["C1", "C2", "C3", "T1", "T2", "T3"];
-
-export type DegRow = { gene: string; z: number[] };
-
-function makeDegHeatmap(): DegRow[] {
-  const rand = seeded(43);
-  const gauss = normal(rand);
-  const up = ["HSP70", "HSP90AA1", "GADD45A", "HMOX1", "SOD1", "CAT", "GPX1", "MT1"];
-  const down = ["COL1A1", "ACTA1", "MYH7", "TNNT2", "PPARG", "FABP4", "LPL", "ADIPOQ"];
-  return [...up, ...down].map((gene, i) => {
-    const direction = i < up.length ? 1 : -1;
-    const size = 1 + rand() * 0.6;
-    return {
-      gene,
-      z: DEG_SAMPLES.map((_, j) => round(clamp((j < 3 ? -1 : 1) * direction * size + gauss() * 0.3, -2, 2), 2)),
-    };
-  });
-}
-
-export const DEG_HEATMAP = makeDegHeatmap();

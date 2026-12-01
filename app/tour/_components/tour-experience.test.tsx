@@ -231,18 +231,7 @@ describe("TourExperience", () => {
     const labMap = { title: "Explore the lab", intro: "Walk the rooms", src: "lab-map/index.html" };
     const { unmount } = render(<TourExperience content={{ ...content, labMap }} stats={null} labMap />);
     const ids = Array.from(document.querySelectorAll("main > section")).map((s) => s.id);
-    expect(ids.slice(0, 10)).toEqual([
-      "welcome",
-      "intro",
-      "sample-to-sequence",
-      "services",
-      "results-barcoding",
-      "results-assembly",
-      "results-metagenomics",
-      "results-transcriptomics",
-      "trainings",
-      "lab-map",
-    ]);
+    expect(ids.slice(0, 7)).toEqual(["welcome", "intro", "sample-to-sequence", "services", "results", "trainings", "lab-map"]);
     const frame = screen.getByTitle("Explore the lab");
     expect(frame).toHaveAttribute("src", "/api/tour/lab-map");
     expect(frame).toHaveAttribute("sandbox", "allow-scripts");
@@ -300,7 +289,7 @@ describe("TourExperience", () => {
     const labMap = { title: "Explore the lab", intro: "Walk the rooms", src: "lab-map/index.html" };
     render(<TourExperience content={{ ...content, labMap }} stats={null} labMap />);
     const ids = Array.from(document.querySelectorAll("main > section")).map((s) => s.id);
-    expect(ids.slice(7, 11)).toEqual(["results-transcriptomics", "trainings", "lab-map", "infrastructure"]);
+    expect(ids.slice(4, 8)).toEqual(["results", "trainings", "lab-map", "infrastructure"]);
   });
 
   it("puts the research agenda right before the team, with partners for technical visitors", async () => {
@@ -420,17 +409,23 @@ describe("TourExperience", () => {
     expect(sections.at(-1)!.querySelector("[data-slide-frame=dark]")).not.toBeNull();
   });
 
-  it("gives each service's sample results a slide of their own, captioned by its takeaway", () => {
+  it("puts every service's sample result on one slide, a figure and a question each, and only the names for Visual", async () => {
     render(<TourExperience content={content} stats={null} />);
-    for (const item of SHOWCASE_COPY) {
-      const slide = document.getElementById(`results-${item.id}`)!;
-      expect(slide).not.toBeNull();
-      expect(slide.querySelector("h2")).toHaveTextContent(general(item.title));
-      expect(slide).toHaveTextContent(general(item.caption));
-      expect(slide).toHaveTextContent("Sample data for illustration, not from a real project");
-      expect(slide.querySelectorAll("[role=img]").length + slide.querySelectorAll("table, dl").length).toBeGreaterThanOrEqual(2);
-    }
-    expect(document.getElementById("showcase")).toBeNull();
+    const slide = document.getElementById("results")!;
+    expect(slide.querySelector("h2")).toHaveTextContent("Sample results from each service");
+    expect(within(slide).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(SHOWCASE_COPY.map((item) => item.service));
+    expect(within(slide).getAllByRole("img")).toHaveLength(SHOWCASE_COPY.length);
+    // Each card takes its service's icon from the services slide.
+    expect([...slide.querySelectorAll("[data-service-icon]")].map((icon) => icon.getAttribute("data-service-icon"))).toEqual(
+      SHOWCASE_COPY.map((item) => item.serviceId),
+    );
+    for (const item of SHOWCASE_COPY) expect(slide).toHaveTextContent(general(item.title));
+    expect(slide).toHaveTextContent("Sample data for illustration, not from a real project");
+    expect(document.querySelector("[id^=results-]")).toBeNull();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Visual" }));
+    expect(within(slide).getAllByRole("heading", { level: 3 })).toHaveLength(SHOWCASE_COPY.length);
+    expect(within(slide).queryByText(general(SHOWCASE_COPY[0]!.title))).not.toBeInTheDocument();
   });
 
   it("shows a project's story and its journey from sample to genome on one slide", () => {
