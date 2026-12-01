@@ -196,7 +196,7 @@ The biology track owns the content; the comp-sci track owns the wiring. This pha
 - [ ] **Build a "Pre-Internship Form"** capturing the 10-item Coding Skills + 12-item Tool Familiarity + 3-item General Questions from §14.1–§14.3. Submit on first login.
 - [ ] **Build a "Post-Internship Form"** with the 16-item confidence ratings from §14.4.
 - [ ] **Build an "Internship Evaluation Form"** with the 8 questions from §14.5.
-- [ ] **Wire the certificate text template** (biology tab §14.6) into the certificate generator at `app/dashboard/services/internship/[id]/certificate/`. Store `template_text` on `certificate`; render with `[Name]`, `[Number]`, `[Training Type]`, `[Start Date]`, `[End Date]` substituted. Generate PDF via a free-tier-compatible library (e.g., `react-pdf` or server-side `pdf-lib`).
+- [x] ~~**Wire the certificate text template** into a certificate generator.~~ Superseded: the dashboard no longer generates certificates. Staff prepare each participant's certificate (using the §14.6 text) and upload it on the program's Certificates tab; learners download it after submitting the evaluation (`20261201120000_certificate_uploads.sql`).
 
 ### 4.3 Workflow figures
 
@@ -386,7 +386,7 @@ Once this tracking issue is filed, file the following blockers / siblings:
 - `feat(repositories): restore repository entity + migrate URL fields` (Phase 2.3)
 - `feat(services-list): DB-driven catalog with all 7 categories` (Phase 2.4)
 - `feat(users): admin UI for role assignment` (Phase 3.2)
-- `feat(certificate): wire bio-tab text template into generator` (Phase 4.2)
+- ~~`feat(certificate): wire bio-tab text template into generator` (Phase 4.2)~~ — superseded by per-participant certificate uploads
 - `feat(figures): add 16S Metagenomics + Transcriptomics workflow figures` (Phase 4.3)
 - `chore(monitoring): wire Sentry + log drain + uptime monitor` (Phase 7.1)
 - `chore(a11y): Lighthouse pass to AA contrast + keyboard shortcuts` (Phase 7.4)

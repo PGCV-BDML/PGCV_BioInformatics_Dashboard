@@ -7,7 +7,6 @@ import {
   ClipboardCheck,
   FileText,
   GraduationCap,
-  Info,
   Lightbulb,
   Users,
 } from "lucide-react";
@@ -59,7 +58,7 @@ const COPY: Record<ProgramKind, ProgramCopy> = {
     titleExample: "e.g., DNA Barcoding Short Course",
     hasTrainingCode: true,
     evaluationTitle: "Post-Activity Evaluation Form",
-    evaluationSubmit: "Submit Evaluation & Generate Award Certificate",
+    evaluationSubmit: "Submit Evaluation",
     hasInternNameField: true,
     testsTab: "Pre-Test",
   },
@@ -82,7 +81,7 @@ const COPY: Record<ProgramKind, ProgramCopy> = {
     titleExample: "e.g., Summer Bioinformatics Internship",
     hasTrainingCode: false,
     evaluationTitle: "Post-Activity Evaluation Form",
-    evaluationSubmit: "Submit Evaluation & Generate Internship Certificate",
+    evaluationSubmit: "Submit Evaluation",
     hasInternNameField: true,
     testsTab: "Pre/Post Tests",
   },
@@ -346,8 +345,8 @@ export default function ProgramWorkflowProtocol({
                   {kind === "training"
                     ? "the pre-test and the tests inside the modules"
                     : "pre/post tests"}
-                  , submits the evaluation, and views{" "}
-                  <strong>My Certificate</strong>.
+                  , submits the evaluation, and downloads their certificate
+                  from <strong>My Certificate</strong>.
                 </td>
               </tr>
             </tbody>
@@ -393,10 +392,11 @@ export default function ProgramWorkflowProtocol({
             </li>
           )}
           <li>
-            Printed names on the certificate are the lab signatories — this is
-            not the service-report PNG e-signature. After evaluation, check
-            Participants: if Certificate stays Pending, a team lead still needs
-            to issue the record.
+            Certificates are made outside the dashboard, one file per{" "}
+            {copy.learner} (PDF, PNG, or JPEG), and uploaded on the{" "}
+            <strong className="text-[#172126]">Certificates</strong> tab. The
+            dashboard does not generate them. Apply the latest database
+            migration before uploads work.
           </li>
           {kind === "training" ? (
             <li>
@@ -534,7 +534,7 @@ export default function ProgramWorkflowProtocol({
             <strong className="text-[#172126]">Evaluation</strong>
           </li>
           <li>
-            <strong className="text-[#172126]">Certificate</strong> (shown as{" "}
+            <strong className="text-[#172126]">Certificates</strong> (shown as{" "}
             <strong>My Certificate</strong> to {copy.learners})
           </li>
         </ul>
@@ -647,9 +647,8 @@ export default function ProgramWorkflowProtocol({
           </li>
         </ol>
         <p>
-          The table shows name, email, and institution.
-          {kind === "internship" &&
-            " Each row also shows whether a certificate is Issued or Pending."}{" "}
+          The table shows name, email, and institution. Each row also shows
+          whether a certificate is Uploaded or Pending.{" "}
           {kind === "training" ? (
             <>
               Pre-test scores are on{" "}
@@ -726,20 +725,30 @@ export default function ProgramWorkflowProtocol({
           they used, and what to improve; it is kept out of the overall
           activity average. They can{" "}
           <strong className="text-[#172126]">Clear responses</strong> to
-          remove a test submission; that does not delete certificates. Then
-          open <strong className="text-[#172126]">Certificate</strong>{" "}
-          (Certificates Database Log Registry) and use{" "}
-          <strong className="text-[#172126]">View Certificate</strong> then{" "}
-          <strong className="text-[#172126]">Print / Save PDF</strong>.{" "}
-          {copy.learnerTitle}s use{" "}
-          <strong className="text-[#172126]">My Certificate</strong>. Hours on
-          the template currently print as a dash until that field is stored on
-          the program.
+          remove a test submission; that does not delete certificates.
         </p>
-        <Callout tone="warning" title="Confirm Issued after evaluation">
-          Evaluation submit tries to create a certificate row, but learners
-          cannot always write that record. If Participants still shows Pending,
-          a team lead needs to issue the certificate before close-out.
+        <p>
+          Staff then open{" "}
+          <strong className="text-[#172126]">Certificates</strong>. Each{" "}
+          {copy.learner} has a row showing whether they have submitted the
+          evaluation and whether their certificate is uploaded. Click{" "}
+          <strong className="text-[#172126]">Upload</strong> and pick that
+          person&apos;s certificate file (PDF, PNG, or JPEG, up to 25 MB). Use{" "}
+          <strong className="text-[#172126]">View</strong> to check it,{" "}
+          <strong className="text-[#172126]">Replace</strong> to swap in a
+          corrected file, and the bin icon to remove it.
+        </p>
+        <p>
+          The {copy.learner} gets a notification when their certificate is
+          uploaded. They preview and download it from{" "}
+          <strong className="text-[#172126]">My Certificate</strong> once they
+          have submitted the evaluation; until then, that tab asks them to
+          submit it first. You can upload before or after they submit.
+        </p>
+        <Callout tone="warning" title="Certificates are uploaded, not generated">
+          The dashboard no longer draws certificates. Prepare each{" "}
+          {copy.learner}&apos;s file with the hours, dates, and signatories as
+          usual, then upload it to their row.
         </Callout>
         <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-2">
           <p className="flex items-center gap-2 text-[13px] font-bold text-[#172126] font-aileron">
@@ -747,8 +756,8 @@ export default function ProgramWorkflowProtocol({
             Certificate sign-off
           </p>
           <p className="text-xs">
-            The printed certificate names the {copy.learner} and the cohort
-            dates, with two lab signatories:
+            Each certificate names the {copy.learner} and the cohort dates,
+            with two lab signatories:
           </p>
           <ul className="text-xs list-disc pl-5 space-y-1">
             <li>
@@ -760,8 +769,8 @@ export default function ProgramWorkflowProtocol({
             </li>
           </ul>
           <p className="text-xs">
-            These are printed names on the template. They are not the PNG
-            e-signature used on service reports.
+            These are printed names on the certificate file. They are not the
+            PNG e-signature used on service reports.
           </p>
         </div>
       </Section>
@@ -769,14 +778,14 @@ export default function ProgramWorkflowProtocol({
       <Section id="closeout" title="8. Close out the cohort">
         <ol className="list-decimal pl-5 space-y-1.5">
           <li>
-            Confirm every {copy.learner} who should be certified shows{" "}
-            <strong className="text-[#172126]">Issued</strong> on Participants.
+            On <strong className="text-[#172126]">Certificates</strong>,
+            confirm every {copy.learner} who should be certified has a file
+            uploaded. The count above the table shows how many are done.
           </li>
           <li>
-            Open each row with{" "}
-            <strong className="text-[#172126]">View Certificate</strong> and{" "}
-            <strong className="text-[#172126]">Print / Save PDF</strong> as
-            needed.
+            Remind anyone whose Evaluation still reads{" "}
+            <strong className="text-[#172126]">Not yet</strong> to submit it;
+            they can&apos;t download their certificate until they do.
           </li>
           <li>
             On the {copy.moduleTitle} directory, use{" "}
@@ -843,9 +852,18 @@ export default function ProgramWorkflowProtocol({
                   Certificate stays Pending
                 </td>
                 <td className="px-4 py-3">
-                  They have not submitted the {copy.evaluationTitle}, or the
-                  certificate row was not created after submit. A team lead
-                  should issue it before close-out.
+                  Nobody has uploaded their certificate yet. Upload it on
+                  Certificates.
+                </td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-semibold text-[#172126] align-top">
+                  {copy.learnerTitle} can’t download their certificate
+                </td>
+                <td className="px-4 py-3">
+                  They have not submitted the {copy.evaluationTitle} yet (My
+                  Certificate asks them to), or their file has not been
+                  uploaded.
                 </td>
               </tr>
               <tr>
@@ -879,8 +897,8 @@ export default function ProgramWorkflowProtocol({
           Tests then evaluation
         </span>
         <span className="inline-flex items-center gap-1.5 text-[11px] text-[#7a8e9b] font-quicksand">
-          <Info className="w-3.5 h-3.5" />
-          Print / Save PDF
+          <Award className="w-3.5 h-3.5" />
+          Upload certificates
         </span>
       </div>
     </article>

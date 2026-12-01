@@ -36,7 +36,7 @@ const program = {
 };
 
 describe("program workspace tabs", () => {
-  it("places Presentations immediately after Modules on a training", () => {
+  it("places Presentations after Modules and shows Certificates on a training", () => {
     render(
       <ProgramWorkspaceLayout programType="training" program={program}>
         <p>Body</p>
@@ -52,7 +52,10 @@ describe("program workspace tabs", () => {
       "href",
       "/dashboard/training/prog-1/presentations",
     );
-    expect(screen.queryByRole("link", { name: "Certificate" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Certificates" })).toHaveAttribute(
+      "href",
+      "/dashboard/training/prog-1/certificate",
+    );
     expect(screen.getByRole("link", { name: "Training Files" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Onboarding Docs" })).toBeNull();
   });
@@ -68,7 +71,7 @@ describe("program workspace tabs", () => {
     expect(screen.getByRole("link", { name: "Modules" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Onboarding Docs" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Training Files" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Certificate" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Certificates" })).toHaveAttribute(
       "href",
       "/dashboard/internship/prog-1/certificate",
     );

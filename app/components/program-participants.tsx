@@ -34,6 +34,7 @@ import {
   type ChecklistKind,
   type ProgressSummary,
 } from "@/lib/module-progress";
+import { isCertificateAvailable } from "@/lib/certificates";
 import { isListedParticipant } from "@/lib/program-enrollment";
 import { programRoutes, type ProgramType } from "@/lib/routes";
 import {
@@ -241,7 +242,9 @@ export default function ProgramParticipants({
 
       const certSet = new Set(
         certificates
-          .filter((c) => c.program_id === programId)
+          .filter(
+            (c) => c.program_id === programId && isCertificateAvailable(c),
+          )
           .map((c) => c.participant_id),
       );
 
@@ -484,25 +487,22 @@ export default function ProgramParticipants({
     });
   }
 
-  // Certificates are not issued from the training dashboard yet.
-  if (!isTraining) {
-    columns.push({
-      key: "has_certificate",
-      label: "Certificate",
-      width: "18%",
-      sortable: true,
-      render: (p) =>
-        p.has_certificate ? (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-full text-[10px] font-bold uppercase tracking-wider font-quicksand">
-            <CheckCircle2 className="w-3 h-3" /> Issued
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-50 text-slate-400 border border-slate-200 rounded-full text-[10px] font-bold uppercase tracking-wider font-quicksand">
-            <XCircle className="w-3 h-3" /> Pending
-          </span>
-        ),
-    });
-  }
+  columns.push({
+    key: "has_certificate",
+    label: "Certificate",
+    width: "18%",
+    sortable: true,
+    render: (p) =>
+      p.has_certificate ? (
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-full text-[10px] font-bold uppercase tracking-wider font-quicksand">
+          <CheckCircle2 className="w-3 h-3" /> Uploaded
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-50 text-slate-400 border border-slate-200 rounded-full text-[10px] font-bold uppercase tracking-wider font-quicksand">
+          <XCircle className="w-3 h-3" /> Pending
+        </span>
+      ),
+  });
 
   if (canEnroll) {
     columns.push({
@@ -539,8 +539,8 @@ export default function ProgramParticipants({
             </h3>
             <p className="text-[11px] font-semibold text-slate-400">
               Enrollments are the source of truth for who can access this
-              program.
-              {!isTraining && " Certificates appear once issued."}
+              program. Certificates show as Uploaded once added on the
+              Certificates tab.
               {setupModules.length > 0 && progressHint(setupModules)}
             </p>
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Award,
@@ -25,8 +25,11 @@ import {
   type EvaluationAnswerValue,
   type PostActivityQuestion,
 } from "@/lib/evaluation-form";
-import { hasEvaluationAnswers } from "@/lib/evaluation-summary";
-import { ensureProgramEvaluation } from "@/lib/program-evaluation";
+import {
+  isCertificateAvailable,
+  loadProgramCertificates,
+} from "@/lib/certificates";
+import { loadEvaluationStatus } from "@/lib/evaluation-status";
 import type { ProgramType } from "@/lib/routes";
 import { programRoutes } from "@/lib/routes";
 import {
@@ -37,7 +40,6 @@ import {
 } from "@/lib/supabase";
 import type {
   Assessment,
-  AssessmentResponse,
   EvaluationRatingValue,
   TrainingProgram,
   User,
@@ -53,35 +55,6 @@ type ProgramEvaluationFormProps = {
   programId: string;
   programType: ProgramType;
 };
-
-type EvaluationStatus = {
-  evaluation: Assessment | null;
-  submitted: boolean;
-  user: Awaited<ReturnType<typeof getCurrentUser>>;
-};
-
-// Whether the program's evaluation exists, and whether this learner has
-// already submitted it. A cleared evaluation (answers wiped) doesn't count.
-async function loadEvaluationStatus(
-  programId: string,
-): Promise<EvaluationStatus> {
-  const [evaluation, responses, user] = await Promise.all([
-    ensureProgramEvaluation(programId),
-    getRowsFromDB<AssessmentResponse>("assessment_response"),
-    getCurrentUser(),
-  ]);
-  const submitted = Boolean(
-    evaluation &&
-      user &&
-      responses.some(
-        (row) =>
-          row.assessment_id === evaluation.id &&
-          row.participant_id === user.id &&
-          hasEvaluationAnswers(row.answers),
-      ),
-  );
-  return { evaluation, submitted, user };
-}
 
 function isRequired(question: PostActivityQuestion): boolean {
   return question.required !== false;
@@ -207,10 +180,29 @@ function LearnerEvaluationForm({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [missingIds, setMissingIds] = useState<string[]>([]);
+  const [certificateReady, setCertificateReady] = useState(false);
 
   const isTraining = programType === "training";
   const teamLabel = isTraining ? "training team" : "internship team";
   const isOpen = evaluation ? (evaluation.is_open ?? true) : false;
+
+  // Once submitted, point the learner at their certificate if it's uploaded.
+  const checkCertificate = useCallback(
+    async (userId: string) => {
+      try {
+        const certificates = await loadProgramCertificates(programId);
+        setCertificateReady(
+          certificates.some(
+            (row) =>
+              row.participant_id === userId && isCertificateAvailable(row),
+          ),
+        );
+      } catch (error) {
+        console.error("Could not check for a certificate:", error);
+      }
+    },
+    [programId],
+  );
 
   useEffect(() => {
     const load = async () => {
@@ -224,6 +216,9 @@ function LearnerEvaluationForm({
 
         setEvaluation(status.evaluation);
         setIsSubmitted(status.submitted);
+        if (status.submitted && authUser) {
+          await checkCertificate(authUser.id);
+        }
 
         const program = programs.find((row) => row.id === programId);
         let profile: Pick<
@@ -264,7 +259,7 @@ function LearnerEvaluationForm({
     };
 
     void load();
-  }, [programId, showToast]);
+  }, [programId, showToast, checkCertificate]);
 
   const setAnswer = (id: string, value: EvaluationAnswerValue) => {
     setAnswers((prev) => ({ ...prev, [id]: value }));
@@ -344,6 +339,7 @@ function LearnerEvaluationForm({
         submitted_at: new Date().toISOString(),
       });
       setIsSubmitted(true);
+      void checkCertificate(user.id);
     } catch (error) {
       console.error("Error submitting evaluation:", error);
       showToast(await explainSubmitFailure(error), "error");
@@ -557,7 +553,7 @@ function LearnerEvaluationForm({
           href={routes.certificate(programId)}
           className="px-4 py-2 text-xs font-bold rounded-lg text-slate-500 hover:bg-slate-50 transition-all flex items-center gap-1.5"
         >
-          2. Certificate Registry{" "}
+          2. My Certificate{" "}
           <Award className="w-3.5 h-3.5 text-[#f57f17]" />
         </Link>
       </div>
@@ -590,11 +586,19 @@ function LearnerEvaluationForm({
                 Evaluation Submitted
               </h3>
               <p className="text-xs text-slate-400 mt-1">
-                Thank you for your feedback. The {teamLabel} will release your
-                {isTraining ? " certificate" : " internship certificate"} once
-                it&apos;s ready.
+                {certificateReady
+                  ? "Thank you for your feedback. Your certificate is ready to download."
+                  : `Thank you for your feedback. The ${teamLabel} will upload your ${isTraining ? "certificate" : "internship certificate"} soon, and you'll get a notification when it's ready.`}
               </p>
             </div>
+            {certificateReady && (
+              <Link
+                href={routes.certificate(programId)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2a7797] text-white hover:bg-[#1f5a73] rounded-xl text-xs font-bold shadow-sm transition-all"
+              >
+                <Award className="w-3.5 h-3.5" /> Get your certificate
+              </Link>
+            )}
           </div>
         ) : !isOpen ? (
           <div className="bg-[#f2f2f2] border border-slate-300/60 rounded-[24px] p-8 text-center space-y-4 max-w-md mx-auto">

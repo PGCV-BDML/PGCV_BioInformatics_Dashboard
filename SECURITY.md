@@ -67,7 +67,7 @@ team_lead ⊃ team_member ⊃ trainee | intern
 
 - **`team_lead`** — full read/write on all tables. The only role that can read `audit_log`.
 - **`team_member`** — full read/write on all tables. Cannot read `audit_log`. Cannot change `users.role` (blocked by `protect_user_role` trigger).
-- **`trainee` / `intern`** — read-only on team data (`project`, `service`, `task`). Participant-scoped read on `assessment`, `training_program`, `training_session`, `module`, `onboarding_document`. Can insert their own `assessment_response` rows. Can read own `certificate`.
+- **`trainee` / `intern`** — read-only on team data (`project`, `service`, `task`). Participant-scoped read on `assessment`, `training_program`, `training_session`, `module`, `onboarding_document`. Can insert their own `assessment_response` rows. Can read own `certificate` (row and uploaded file) only after submitting that program's evaluation.
 
 ### 4.3 Role × Table Access Matrix
 
@@ -80,7 +80,7 @@ team_lead ⊃ team_member ⊃ trainee | intern
 | `analysis` | Staff | Staff | Staff | Staff |
 | `assessment` | Staff, or scoped participant | Staff | Staff | Staff |
 | `assessment_response` | Staff, or row owner | Participant (own) | Staff | Staff |
-| `certificate` | Staff, or row owner | Staff | Staff | Staff |
+| `certificate` | Staff, or row owner after submitting the program evaluation | Staff | Staff | Staff |
 | `client` | Staff | Staff | Staff | Staff |
 | `collaboration` | Staff | Staff | Staff | Staff |
 | `document_template` | Staff | Staff | Staff | Staff |
@@ -93,6 +93,8 @@ team_lead ⊃ team_member ⊃ trainee | intern
 | `task` | All authenticated | Staff | Staff | Staff |
 | `training_program` | Staff, or scoped participant | Staff | Staff | Staff |
 | `training_session` | Staff, or scoped participant | Staff | Staff | Staff |
+
+**Certificate files** (`certificates` storage bucket, private, PDF/PNG/JPEG up to 25 MB; migration `20261201120000_certificate_uploads.sql`): staff can read, upload, replace and delete any object. A trainee or intern can read an object only while it is the current `file_path` on their own `certificate` row and `has_submitted_program_evaluation()` is true for that program, so a guessed key reads nothing. The app opens files through 10-minute signed URLs. Uploading a file notifies the participant (`certificate_ready`) through a `SECURITY DEFINER` trigger.
 
 ### 4.4 Privilege Escalation Prevention
 

@@ -8,6 +8,7 @@ import {
 } from "@/lib/analysis-tracker";
 import type { AnalysisReviewComment, ReviewCommentStage } from "@/types/database";
 import type { SignatureRect } from "@/lib/signature-placement";
+import { programRoutes } from "@/lib/routes";
 
 /* ------------------------------------------------------------------ */
 /*  Notification types                                                */
@@ -37,6 +38,8 @@ export const NOTIFICATION_FAQ_COMMENT_ADDED = "faq_comment_added";
 export const NOTIFICATION_FAQ_QUESTION_ADDED = "faq_question_added";
 /** Sent to team leads when someone signs in and is waiting for a role. */
 export const NOTIFICATION_ACCESS_REQUESTED = "access_requested";
+/** Sent to a trainee or intern when staff upload their certificate. */
+export const NOTIFICATION_CERTIFICATE_READY = "certificate_ready";
 
 export type AppNotification = {
   id: string;
@@ -76,6 +79,11 @@ export type AppNotification = {
     user_id?: string;
     user_name?: string | null;
     user_email?: string | null;
+    /** Present on certificate_ready. */
+    certificate_id?: string;
+    program_id?: string;
+    program_title?: string | null;
+    program_type?: string | null;
   };
   target_user_id: string;
   is_read: boolean;
@@ -103,7 +111,8 @@ export type NotificationKind =
   | "faq_answer_added"
   | "faq_comment_added"
   | "faq_question_added"
-  | "access_requested";
+  | "access_requested"
+  | "certificate_ready";
 
 export function getNotificationKind(n: AppNotification): NotificationKind {
   switch (n.type) {
@@ -129,6 +138,8 @@ export function getNotificationKind(n: AppNotification): NotificationKind {
       return "faq_question_added";
     case NOTIFICATION_ACCESS_REQUESTED:
       return "access_requested";
+    case NOTIFICATION_CERTIFICATE_READY:
+      return "certificate_ready";
     case NOTIFICATION_READY_FOR_REVIEW:
     default:
       return "review_request";
@@ -145,6 +156,30 @@ export function isTaskComingUpNotification(n: AppNotification): boolean {
 
 export function isTaskPastDueNotification(n: AppNotification): boolean {
   return n.type === NOTIFICATION_TASK_PAST_DUE;
+}
+
+export function isCertificateReadyNotification(n: AppNotification): boolean {
+  return n.type === NOTIFICATION_CERTIFICATE_READY;
+}
+
+/** The program's Certificate tab, or the program list when the id is missing. */
+export function certificateReadyHref(payload: {
+  program_id?: string;
+  program_type?: string | null;
+}): string {
+  const paths = programRoutes(
+    payload.program_type === "internship" ? "internship" : "training",
+  );
+  return payload.program_id ? paths.certificate(payload.program_id) : paths.list;
+}
+
+export function certificateReadyLabel(payload: {
+  program_title?: string | null;
+}): string {
+  const title = payload.program_title?.trim();
+  return title
+    ? `Your certificate for ${title} is ready.`
+    : "Your certificate is ready.";
 }
 
 export function isAccessRequestedNotification(n: AppNotification): boolean {

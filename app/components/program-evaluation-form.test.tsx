@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ProgramEvaluationForm from "./program-evaluation-form";
 import { ensureProgramEvaluation } from "@/lib/program-evaluation";
+import { loadProgramCertificates } from "@/lib/certificates";
 import { getCurrentUser, getRowsFromDB, saveDataToDB } from "@/lib/supabase";
 import type { Assessment } from "@/types/database";
 
@@ -20,6 +21,11 @@ vi.mock("./toast", () => ({
 
 vi.mock("@/lib/program-evaluation", () => ({
   ensureProgramEvaluation: vi.fn(),
+}));
+
+vi.mock("@/lib/certificates", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/certificates")>()),
+  loadProgramCertificates: vi.fn(),
 }));
 
 // Skip filling in every required question; the form's own validation is
@@ -83,6 +89,7 @@ describe("ProgramEvaluationForm (learner)", () => {
     vi.mocked(ensureProgramEvaluation).mockReset();
     vi.mocked(getRowsFromDB).mockReset();
     vi.mocked(saveDataToDB).mockReset();
+    vi.mocked(loadProgramCertificates).mockReset().mockResolvedValue([]);
     vi.mocked(getCurrentUser).mockResolvedValue({
       id: "user-1",
       email: "ada@example.com",
@@ -110,6 +117,30 @@ describe("ProgramEvaluationForm (learner)", () => {
     expect(
       screen.queryByRole("button", { name: "Submit Evaluation" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("links to the certificate once it has been uploaded", async () => {
+    vi.mocked(ensureProgramEvaluation).mockResolvedValue(evaluation(true));
+    mockResponses({ suggestions: "More hands-on exercises" });
+    vi.mocked(loadProgramCertificates).mockResolvedValue([
+      {
+        id: "cert-1",
+        program_id: "prog-1",
+        participant_id: "user-1",
+        issued_at: "2026-11-20T02:00:00Z",
+        pdf_link: null,
+        file_path: "prog-1/user-1/1-cert.pdf",
+        file_name: "cert.pdf",
+      },
+    ]);
+    render(<ProgramEvaluationForm programId="prog-1" programType="training" />);
+
+    expect(
+      await screen.findByRole("link", { name: /Get your certificate/ }),
+    ).toHaveAttribute("href", "/dashboard/training/prog-1/certificate");
+    expect(
+      screen.getByText(/Your certificate is ready to download/),
+    ).toBeInTheDocument();
   });
 
   it("lets a learner submit again after staff cleared their evaluation", async () => {
@@ -145,7 +176,7 @@ describe("ProgramEvaluationForm (learner)", () => {
     await submitEvaluation();
 
     expect(
-      await screen.findByText(/will release your certificate/),
+      await screen.findByText(/will upload your certificate soon/),
     ).toBeInTheDocument();
     expect(saveDataToDB).toHaveBeenCalledTimes(1);
     expect(saveDataToDB).toHaveBeenCalledWith(

@@ -97,7 +97,7 @@ All entities live in `supabase/migrations/19_initial_schema.sql` (plus `20260721
 | `module` | `id`, `program_id`, `title`, `html_content_link`, `order`, `save_log_enabled` |
 | `assessment` | `id`, `program_id`, `type` (pre_test \| post_test \| evaluation), `questions` (array) |
 | `assessment_response` | `id`, `assessment_id`, `participant_id`, `answers`, `score`, `submitted_at` |
-| `certificate` | `id`, `program_id`, `participant_id`, `issued_at`, `pdf_link` |
+| `certificate` | `id`, `program_id`, `participant_id`, `issued_at`, `pdf_link` (legacy), `file_path`, `file_name`, `file_size`, `uploaded_by` |
 | `audit_log` | `id`, `user_id`, `action`, `target_type`, `target_id`, `timestamp`, `details` |
 | `onboarding_document` | `id`, `program_id`, `title`, `link`, `is_required` |
 | `task` | `id`, `title`, `assignee_id`, `due_date`, `status`, `priority`, `linked_project_id` (nullable) |
@@ -503,7 +503,7 @@ R and RStudio · VS Code · GitHub · Bash scripting · Conda · fastp · MultiQ
 - **Victor Marco Emmanuel N. Ferriols, Ph.D.** — Assistant to the Executive Director, Visayas, Philippine Genome Center
 - **Albert Noblezada** — Science Research Specialist II, Bioinformatics
 
-> **Action item:** Wire the certificate text into the certificate generator at `/dashboard/services/{training,internship}/[id]/certificate`. Current implementation only stores `pdf_link`; templating is still manual.
+> **Resolved differently:** the dashboard does not generate certificates. Staff prepare each participant's certificate with this text and upload the file on the program's Certificates tab (`/dashboard/{training,internship}/[id]/certificate`). Learners download it there after submitting the evaluation.
 
 ---
 
@@ -561,7 +561,7 @@ Categories: Activities · Publications · Projects · Public engagements · Exte
 | 8 | `analysis.status` enum needs alignment with the 5-value Completion status and 3-value Submission status | §10.3, §10.4 | Add a migration to formalize. |
 | 9 | `protect_user_role` trigger already in place, but role_change still has no audit row | CompSci §VII item 8 | Add the audit action once the trigger fires. |
 | 10 | Bio tab asks for the actual workflow figures (16S Metagenomics, Transcriptomics) | §9.3 | Drop PNG/Draw.io files into `app/components/figures/`. |
-| 11 | Certificate text template is not yet wired into the certificate generator | §14.6 | Add a `template_text` column or generate at runtime. |
+| 11 | ~~Certificate text template is not yet wired into the certificate generator~~ | §14.6 | Superseded: certificates are uploaded per participant, not generated. |
 | 12 | No CI pipeline for type/security regression gate | Phase 8 | ✅ **Resolved:** `.github/workflows/ci.yml` runs lint, tsc, build, test on every push/PR. |
 | 13 | No route-level error boundaries | Phase 1 | ✅ **Resolved:** `error.tsx`, `loading.tsx`, `not-found.tsx` at `/dashboard/`. |
 | 14 | Type safety gaps (45 `as any` casts, untyped tables) | Phase 2 + 8 | ✅ **Resolved:** All 18 tables typed, `noUncheckedIndexedAccess: true`, `no-explicit-any` ESLint rule. |
