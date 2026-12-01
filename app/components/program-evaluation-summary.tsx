@@ -420,7 +420,7 @@ export default function ProgramEvaluationSummary({
           href={routes.certificate(programId)}
           className="px-4 py-2 text-xs font-bold rounded-lg text-slate-500 hover:bg-slate-50 transition-all flex items-center gap-1.5"
         >
-          2. Certificate Registry{" "}
+          2. Certificates{" "}
           <Award className="w-3.5 h-3.5 text-[#f57f17]" />
         </Link>
       </div>

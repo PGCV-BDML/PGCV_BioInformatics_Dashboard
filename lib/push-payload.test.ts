@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   NOTIFICATION_ACCESS_REQUESTED,
+  NOTIFICATION_CERTIFICATE_READY,
   NOTIFICATION_APPROVED,
   NOTIFICATION_INCIDENT_ASSIGNED,
   NOTIFICATION_READY_FOR_REVIEW,
@@ -27,6 +28,33 @@ describe("buildWebPushPayload", () => {
       path: "/dashboard/access-requests",
       tag: "n-access",
     });
+  });
+
+  it("deep-links a learner to their certificate", () => {
+    expect(
+      buildWebPushPayload({
+        id: "n-cert",
+        type: NOTIFICATION_CERTIFICATE_READY,
+        payload: {
+          program_id: "prog-1",
+          program_title: "Intro to Bioinformatics",
+          program_type: "internship",
+        },
+      }),
+    ).toEqual({
+      title: "Certificate ready",
+      body: "Your certificate for Intro to Bioinformatics is ready.",
+      path: "/dashboard/internship/prog-1/certificate",
+      tag: "n-cert",
+    });
+
+    expect(
+      buildWebPushPayload({
+        id: "n-cert-2",
+        type: NOTIFICATION_CERTIFICATE_READY,
+        payload: { program_id: "prog-2", program_type: "training" },
+      }).path,
+    ).toBe("/dashboard/training/prog-2/certificate");
   });
 
   it("routes analysis alerts to the notifications inbox", () => {

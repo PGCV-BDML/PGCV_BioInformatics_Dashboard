@@ -83,22 +83,51 @@ describe("ProgramParticipants certificate column", () => {
     mockParticipantRows();
   });
 
-  it("hides the certificate column on a training", async () => {
+  it("shows the certificate column on a training", async () => {
     render(
       <ProgramParticipants programId="prog-1" programType="training" />,
     );
 
-    expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
     expect(
-      screen.queryByRole("columnheader", { name: "Certificate" }),
-    ).toBeNull();
-    expect(screen.queryByText("Pending")).toBeNull();
+      await screen.findByRole("columnheader", { name: "Certificate" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Pending")).toBeInTheDocument();
     expect(
       screen.queryByRole("columnheader", { name: "Pre-Test Score" }),
     ).toBeNull();
     expect(
       screen.queryByRole("columnheader", { name: "Post-Test Score" }),
     ).toBeNull();
+  });
+
+  it("marks a participant whose certificate was uploaded", async () => {
+    vi.mocked(getRowsFromDB).mockImplementation(async (table) => {
+      if (table === "program_enrollment") {
+        return [
+          { id: "enr-1", program_id: "prog-1", user_id: "u-ada", status: "enrolled" },
+        ] as never;
+      }
+      if (table === "certificate") {
+        return [
+          {
+            id: "cert-1",
+            program_id: "prog-1",
+            participant_id: "u-ada",
+            issued_at: null,
+            pdf_link: null,
+            file_path: "prog-1/u-ada/1-ada.pdf",
+          },
+        ] as never;
+      }
+      return [] as never;
+    });
+
+    render(
+      <ProgramParticipants programId="prog-1" programType="training" />,
+    );
+
+    expect(await screen.findByText("Uploaded")).toBeInTheDocument();
+    expect(screen.queryByText("Pending")).toBeNull();
   });
 
   it("keeps the certificate column on an internship", async () => {

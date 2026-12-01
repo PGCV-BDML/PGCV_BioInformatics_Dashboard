@@ -17,6 +17,7 @@ import {
   Clock,
   CircleHelp,
   UserPlus,
+  Award,
 } from "lucide-react";
 import { PageHeader } from "../../components/pageheader";
 import { EmptyState, ErrorState, LoadingState } from "../../components/state-views";
@@ -109,6 +110,8 @@ function kindTitle(kind: NotificationKind, n: AppNotification): string {
       return "New Forum question";
     case "access_requested":
       return "Access requested";
+    case "certificate_ready":
+      return "Certificate ready";
   }
 }
 
@@ -117,6 +120,7 @@ function kindBadgeClasses(kind: NotificationKind, n: AppNotification): string {
   if (kind === "approval_complete") return "bg-emerald-100 text-emerald-800";
   if (kind === "incident_assigned") return "bg-amber-100 text-amber-900";
   if (kind === "access_requested") return "bg-amber-100 text-amber-900";
+  if (kind === "certificate_ready") return "bg-amber-100 text-amber-900";
   if (kind === "task_coming_up") {
     return taskComingUpWhen(n.payload) === "today"
       ? "bg-amber-100 text-amber-900"
@@ -148,6 +152,7 @@ function kindIcon(kind: NotificationKind, n: AppNotification) {
   if (kind === "approval_complete") return BadgeCheck;
   if (kind === "incident_assigned") return ShieldAlert;
   if (kind === "access_requested") return UserPlus;
+  if (kind === "certificate_ready") return Award;
   if (kind === "task_coming_up") return Calendar;
   if (kind === "task_past_due") return Clock;
   if (

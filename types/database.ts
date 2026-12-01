@@ -459,8 +459,15 @@ export interface Certificate {
   id: string;
   program_id: string;
   participant_id: string;
+  /** Set by the database when a file is uploaded. */
   issued_at: string | null;
+  /** Legacy external link from before certificates were uploaded. */
   pdf_link: string | null;
+  /** Object key in the `certificates` storage bucket. */
+  file_path?: string | null;
+  file_name?: string | null;
+  file_size?: number | null;
+  uploaded_by?: string | null;
   created_at?: string;
   updated_at?: string;
 }

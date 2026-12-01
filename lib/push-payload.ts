@@ -1,6 +1,7 @@
 import {
   NOTIFICATION_ACCESS_REQUESTED,
   NOTIFICATION_APPROVED,
+  NOTIFICATION_CERTIFICATE_READY,
   NOTIFICATION_CHANGES_REQUESTED,
   NOTIFICATION_FAQ_ANSWER_ADDED,
   NOTIFICATION_FAQ_COMMENT_ADDED,
@@ -12,6 +13,8 @@ import {
   NOTIFICATION_TASK_COMING_UP,
   NOTIFICATION_TASK_PAST_DUE,
   accessRequestLabel,
+  certificateReadyHref,
+  certificateReadyLabel,
 } from "@/lib/notifications";
 import {
   taskComingUpNotificationCopy,
@@ -40,6 +43,9 @@ export type PushNotificationInput = {
     when?: string | null;
     user_name?: string | null;
     user_email?: string | null;
+    program_id?: string;
+    program_title?: string | null;
+    program_type?: string | null;
   };
 };
 
@@ -184,6 +190,14 @@ export function buildWebPushPayload(
           `${accessRequestLabel(notification.payload)} signed in and needs a role.`,
         ),
         path: routes.accessRequests,
+        tag,
+      };
+    }
+    case NOTIFICATION_CERTIFICATE_READY: {
+      return {
+        title: "Certificate ready",
+        body: clip(certificateReadyLabel(notification.payload)),
+        path: certificateReadyHref(notification.payload),
         tag,
       };
     }

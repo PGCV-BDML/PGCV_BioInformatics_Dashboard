@@ -128,17 +128,12 @@ export default function ProgramWorkspaceLayout({
         icon: BarChart3,
         href: programPaths.evaluation(program.id),
       },
-      // Hidden on training for now; the certificate page remains.
-      ...(!isTraining
-        ? [
-            {
-              id: "certificate",
-              label: isLearnerView ? "My Certificate" : "Certificate",
-              icon: Award,
-              href: programPaths.certificate(program.id),
-            },
-          ]
-        : []),
+      {
+        id: "certificate",
+        label: isLearnerView ? "My Certificate" : "Certificates",
+        icon: Award,
+        href: programPaths.certificate(program.id),
+      },
     ];
 
     return isLearnerView

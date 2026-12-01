@@ -331,7 +331,7 @@ The authoritative source is [`supabase/migrations/19_initial_schema.sql`](./supa
 | `assessment` | `id` | `type` (`assessment_type`), `questions` (jsonb) | `program_id` → `training_program(id)` |
 | `assessment_response` | `id` | `answers` (jsonb), `score` (smallint) | `assessment_id`, `participant_id` → `users(id)` |
 | `audit_log` | `id` | `timestamp`, `user_id`, `action` (`audit_log_action`), `target_type`, `target_id`, `details` (jsonb) | `user_id` → `users(id)` |
-| `certificate` | `id` | `issued_at`, `pdf_link` | `program_id` → `training_program(id)`, `participant_id` → `users(id)` |
+| `certificate` | `id` | `issued_at`, `pdf_link` (legacy), `file_path`, `file_name`, `file_size`, `uploaded_by`; unique (`program_id`, `participant_id`) | `program_id` → `training_program(id)`, `participant_id` → `users(id)`, `uploaded_by` → `users(id)` |
 | `collaboration` | `id` | `partner_org`, `status` (`collab_status`), `documents` (text[]), `repository_link` | `lead_user_id` → `users(id)` |
 | `module` | `id` | `title`, `html_content_link`, `order`, `save_log_enabled` | `program_id` → `training_program(id)` |
 | `onboarding_document` | `id` | `title`, `link`, `is_required` | `program_id` → `training_program(id)` |
@@ -357,7 +357,7 @@ The role hierarchy is: `team_lead` ⊃ `team_member` ⊃ `trainee | intern`. "St
 | `analysis` | Staff | Staff | Staff | Staff |
 | `assessment` | Staff, or trainee/intern (scoped) | Staff | Staff | Staff |
 | `assessment_response` | Staff, or row owner | Participant (own) | Staff | Staff |
-| `certificate` | Staff, or row owner | Staff | Staff | Staff |
+| `certificate` | Staff, or row owner after submitting the program evaluation | Staff | Staff | Staff |
 | `client` | Staff | Staff | Staff | Staff |
 | `collaboration` | Staff | Staff | Staff | Staff |
 | `document_template` | Staff | Staff | Staff | Staff |
